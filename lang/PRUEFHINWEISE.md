@@ -13,6 +13,8 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 
 ## Urdu (`ur.js`)
 
+**Stand 06.12.2026:** Ein Urdu-Lektor einer deutschen Universität hat die Sätze am 24.11.2026 durchgesehen. 29 Sätze sind nach seinen Korrekturen geändert, vor allem „antippen" (jetzt „wählen" oder „drücken" statt „berühren"), die Zeitform bei Ankündigungen und einzelne Wörter. Die Tabelle unten zeigt den Stand vor der Durchsicht; offen sind daraus noch `t_staff` („طبی ٹیم" ist hochsprachlich, Jüngere verstehen eher das englische Wort), `f_ritual_ref` („مناسک" ist sehr hochsprachlich; Vorschlag „مناسکِ حج") und die Kachel `sym_other2`.
+
 Die 111 Sätze aus der ersten Fassung sind unverändert bis auf drei Korrekturen vom 14.11.2026: `q_preg` war zweideutig („Können Sie schwanger werden?") und lautet jetzt „کیا ممکن ہے کہ آپ حاملہ ہوں؟"; bei `sym_vomit` und `q_vomit` steht das Alltagswort vorn („الٹی (قے)"); `q_where` nennt jetzt das Bild des Körpers. Dazu kommen 11 weibliche Formen (`|f`), die sich nur in der Verbform unterscheiden.
 
 | Schlüssel | Entwurf | Warum unsicher |
@@ -28,7 +30,7 @@ Die 111 Sätze aus der ersten Fassung sind unverändert bis auf drei Korrekturen
 | `reg_back`, `q_spread` | „کمر" | meint vor allem den unteren Rücken; für „Rücken" allgemein wäre „پیٹھ" genauer |
 | `sym_fear` | „الجھن" | eher Ratlosigkeit als Verwirrtheit im klinischen Sinn |
 | `t_staff`, `f_call_medic` | „طبی ٹیم" | hochsprachlich; „میڈیکل ٹیم" verstehen Ältere vielleicht besser |
-| `on_*`, `cnt_*`, `ml_*` | Zahlen ausgeschrieben | Die App zeigt sonst Ziffern; einheitlich machen |
+| `on_*`, `cnt_*`, `ml_*` | Zahlen ausgeschrieben | An anderen Stellen zeigt die App Ziffern. Was ist für ältere Leserinnen und Leser verständlicher, das Zahlwort oder die Ziffer? |
 
 ## Arabisch (`ar.js`)
 
