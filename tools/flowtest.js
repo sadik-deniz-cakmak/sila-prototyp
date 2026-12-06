@@ -1043,5 +1043,13 @@ if (STRICT) {
   boot({ search: '?demo=q&q=__proto__' }).has('data-val="on_hour"', 'Piktogramme: unbekannte Frage führt zur ersten Auswahlfrage');
 }
 
+// ---------- 20. Keine Steuerzeichen in den Texten ----------
+// Ein misslungenes Suchen-und-Ersetzen kann Satzzeichen durch unsichtbare Zeichen ersetzen; das fiele sonst niemandem auf.
+['content.js'].concat(LANG_FILES.map(f => 'lang/' + f)).forEach(f => {
+  const text = fs.readFileSync(path.join(root, f), 'utf8');
+  const bad = text.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
+  ok(!bad, `${f} enthält ein Steuerzeichen (Code ${bad ? bad[0].charCodeAt(0) : ''})`);
+});
+
 console.log(`${checks} Prüfungen, ${failures} Fehler${STRICT ? ' (streng)' : ''}`);
 process.exit(failures ? 1 : 0);

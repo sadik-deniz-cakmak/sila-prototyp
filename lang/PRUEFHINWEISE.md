@@ -4,6 +4,8 @@ Stand 14.11.2026. Alle Sprachdateien in diesem Ordner sind Entwürfe von Claude 
 
 So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einmal durch die Selbstauskunft und durch das Gespräch. Notieren Sie je Satz den Schlüssel (steht in der Sprachdatei links) und Ihren Vorschlag.
 
+**Stand 06.12.2026:** Urdu hat ein Urdu-Lektor durchgesehen. Die anderen sieben Sprachen hat Claude ein zweites Mal durchgesehen, diesmal mit Nachschlagen in Texten der jeweiligen Sprache; dabei wurden 173 Sätze geändert. Kein Mensch hat diese sieben Sprachen gelesen. Die Tabellen unten zeigen den Stand vor dieser Durchsicht; einzelne Einträge sind dadurch erledigt.
+
 Über alle Sprachen hinweg bitte besonders prüfen:
 
 - **Feste Begriffe:** Reisegruppe und ihr Leiter, Pilgerkarte, Armband der Gruppe, Sanitätsstation, religiöse Beratung. Gesucht ist das Wort, das Pilger dieser Sprache wirklich benutzen.
