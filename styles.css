@@ -318,6 +318,8 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 /* Lange Wörter (Deutsch, Türkisch, Indonesisch) brechen um, statt aus der Kachel zu laufen */
 .tile > span, .ans > span { max-width: 100%; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .saywrap > .tile { padding-top: 46px; }
+/* Bildkacheln: Das Bild sitzt in jeder Kachel auf derselben Höhe, egal ob die Beschriftung ein-, zwei- oder dreizeilig ist */
+.tile.sym, .tile.opt { justify-content: flex-start; }
 .ans-wrap { flex: 1 1 200px; max-width: 320px; }
 .ans-wrap > .ans { max-width: none; }
 .say {
