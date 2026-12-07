@@ -10,7 +10,7 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 
 - **Feste Begriffe:** Reisegruppe und ihr Leiter, Pilgerkarte, Armband der Gruppe, Sanitätsstation, religiöse Beratung. Gesucht ist das Wort, das Pilger dieser Sprache wirklich benutzen.
 - **Knöpfe:** „Person anfordern" (`human_btn`) und „Eine Frau anfordern" (`women_btn`) müssen kurz und unmissverständlich sein.
-- **Einverständnis:** Sätze mit „Ist das in Ordnung?" (`t_clothes`, `t_uncover`, `t_ok_q`). Ein „Ja" muss eindeutig Zustimmung bedeuten.
+- **Einverständnis:** Sätze mit „Sind Sie einverstanden?" (`consent_q`, `t_clothes`, `t_uncover`, `t_ok_q`; bis 06.12.2026 hieß es im Ausgangstext „Ist das in Ordnung?"). Ein „Ja" muss eindeutig Zustimmung bedeuten.
 - **Dritte Personen:** Arzt, Dolmetscher und Begleitperson stehen meist in der allgemeinen Form. Wo die Sprache das Geschlecht zeigt, kann eine Patientin etwas anderes erwarten.
 
 ## Urdu (`ur.js`)

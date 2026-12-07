@@ -245,11 +245,16 @@
     return '<div class="done-row"><button class="primary done" data-act="' + act + '"' + (enabled ? '' : ' disabled') + '>' +
       ic('yes') + '<span>' + P('done') + '</span></button></div>';
   }
+  // Ziffern in der Schrift der Person (Bengalisch, Persisch); die Übergabe für das Personal behält lateinische Ziffern
+  function pDigits(x) {
+    var d = st.pLang && LANG[st.pLang] && LANG[st.pLang].digits;
+    return d ? String(x).replace(/[0-9]/g, function (c) { return d.charAt(+c); }) : String(x);
+  }
   function scale(act) {
     var b = '';
     for (var i = 0; i <= 10; i++) {
       // ab 7 ist die Fläche so dunkel, dass die Zahl weiß stehen muss (Kontrast geprüft mit uebergabe_2026-11-14/kontrast.js)
-      b += '<button class="num' + (i >= 7 ? ' dark' : '') + '" style="--h:' + i + '" data-act="' + act + '" data-val="' + i + '">' + i + '</button>';
+      b += '<button class="num' + (i >= 7 ? ' dark' : '') + '" style="--h:' + i + '" data-act="' + act + '" data-val="' + i + '">' + pDigits(i) + '</button>';
     }
     return '<div class="scale" dir="ltr">' + b + '</div>';
   }
@@ -509,7 +514,7 @@
       var p = st.pending;
       var q = C.Q[p.qid];
       var vals = Array.isArray(p.value) ? p.value : [p.value];
-      var t = tp('confirm_q', { answer: vals.map(function (x) { return typeof x === 'number' ? String(x) : tp(x); }).join(sep(st.pLang)) });
+      var t = tp('confirm_q', { answer: vals.map(function (x) { return typeof x === 'number' ? pDigits(x) : tp(x); }).join(sep(st.pLang)) });
       // Die Bilder der gewählten Antworten stehen noch einmal neben dem Satz, für Menschen, die nicht lesen
       var icons = vals.map(function (v) { return ic(optIcon(v), 'md'); }).join('');
       if (icons) icons = '<span class="confirm-ics' + (vals.length > 1 ? ' many' : '') + '">' + icons + '</span>';

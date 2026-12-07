@@ -590,11 +590,11 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .num { min-width: 0; font-size: 1.1rem; border-radius: 10px; }
   .scale { gap: 3px; }
   /* Kopfzeile der Patientenseiten bleibt einzeilig: Neben dem Zurück-Knopf entfällt das Logo,
-     ein sehr langer Text im Knopf „Person anfordern" wird notfalls gekürzt */
+     ein langer Text im Knopf „Eine Frau anfordern" bricht auf zwei Zeilen um, statt abgeschnitten zu werden */
   .bar-patient { flex-wrap: nowrap; gap: 6px; }
   .bar-patient .tool-round + .brand { display: none; }
   .bar-patient .tool-human { font-size: .84rem; padding: 6px 12px; min-width: 0; flex-shrink: 1; }
-  .bar-patient .tool-human span { overflow: hidden; text-overflow: ellipsis; }
+  .bar-patient .tool-human span { white-space: normal; line-height: 1.15; text-align: start; overflow-wrap: anywhere; }
   .bar-patient .tool-staff { font-size: .74rem; padding: 6px 4px; flex: none; }
 }
 

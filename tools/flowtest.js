@@ -1043,6 +1043,17 @@ if (STRICT) {
   boot({ search: '?demo=q&q=__proto__' }).has('data-val="on_hour"', 'Piktogramme: unbekannte Frage führt zur ersten Auswahlfrage');
 }
 
+// ---------- 19b. Ziffern in der Schrift der Person ----------
+{
+  const F = boot({ search: '?demo=pain&lang=fa' });
+  F.has('data-val="10">۱۰</button>', 'Ziffern: Schmerzskala auf Persisch mit persischen Ziffern');
+  F.hasNot('data-val="10">10</button>', 'Ziffern: keine lateinische 10 auf der persischen Skala');
+  const B = boot({ search: '?demo=pain&lang=bn' });
+  B.has('data-val="7">৭</button>', 'Ziffern: Schmerzskala auf Bengalisch mit bengalischen Ziffern');
+  const T = boot({ search: '?demo=pain&lang=tr' });
+  T.has('data-val="7">7</button>', 'Ziffern: andere Sprachen behalten lateinische Ziffern');
+}
+
 // ---------- 20. Keine Steuerzeichen in den Texten ----------
 // Ein misslungenes Suchen-und-Ersetzen kann Satzzeichen durch unsichtbare Zeichen ersetzen; das fiele sonst niemandem auf.
 ['content.js'].concat(LANG_FILES.map(f => 'lang/' + f)).forEach(f => {
