@@ -15,7 +15,9 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 
 ## Urdu (`ur.js`)
 
-**Stand 06.12.2026:** Ein Urdu-Lektor einer deutschen Universität hat die Sätze am 24.11.2026 durchgesehen. 29 Sätze sind nach seinen Korrekturen geändert, vor allem „antippen" (jetzt „wählen" oder „drücken" statt „berühren"), die Zeitform bei Ankündigungen und einzelne Wörter. Die Tabelle unten zeigt den Stand vor der Durchsicht; offen sind daraus noch `t_staff` („طبی ٹیم" ist hochsprachlich, Jüngere verstehen eher das englische Wort), `f_ritual_ref` („مناسک" ist sehr hochsprachlich; Vorschlag „مناسکِ حج") und die Kachel `sym_other2`.
+**Stand 06.12.2026:** Ein Urdu-Lektor einer deutschen Universität hat die Sätze am 24.11.2026 durchgesehen. 29 Sätze sind nach seinen Korrekturen geändert, vor allem „antippen" (jetzt „wählen" oder „drücken" statt „berühren"), die Zeitform bei Ankündigungen und einzelne Wörter. Die Tabelle unten zeigt den Stand vor der Durchsicht; offen sind daraus noch `t_staff` („طبی ٹیم" ist hochsprachlich, Jüngere verstehen eher das englische Wort), `f_ritual_ref` („مناسک" ist sehr hochsprachlich; Vorschlag „مناسکِ حج").
+
+**Stand 08.12.2026:** Die Kachel `sym_other2` lautet „کوئی اور تکلیف"; der Lektor hat das am 07.12.2026 bestätigt. Die Urdu-Fassung enthält nur, was er geändert oder bestätigt hat. Die Änderungen der dritten maschinellen Prüfung wurden für Urdu nicht übernommen. Vier Sätze folgen deshalb noch dem älteren Ausgangstext: `q_blood_vomit` („Ist Blut darin?") sowie `t_clothes`, `t_uncover` und `t_ok_q` (Zustimmung als „Ist das in Ordnung?").
 
 Die 111 Sätze aus der ersten Fassung sind unverändert bis auf drei Korrekturen vom 14.11.2026: `q_preg` war zweideutig („Können Sie schwanger werden?") und lautet jetzt „کیا ممکن ہے کہ آپ حاملہ ہوں؟"; bei `sym_vomit` und `q_vomit` steht das Alltagswort vorn („الٹی (قے)"); `q_where` nennt jetzt das Bild des Körpers. Dazu kommen 11 weibliche Formen (`|f`), die sich nur in der Verbform unterscheiden.
 

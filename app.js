@@ -699,7 +699,7 @@
       var L = LANG[st.selLang] || LANG.en;
       var modes = usedModes().map(function (m) { return S('sum_mode_' + m); }).join(' + ');
       var head = [
-        kv(S('sum_lang'), esc(langStaff(L)) + (L.has ? (L.draft ? ' · ' + S('sum_lang_draft') : '') : ' · ' + S('sum_lang_demo'))),
+        kv(S('sum_lang'), esc(langStaff(L)) + (L.has ? (L.draft ? ' · ' + S(L.reviewed ? 'sum_lang_reviewed' : 'sum_lang_draft') : '') : ' · ' + S('sum_lang_demo'))),
         kv(S('sum_mode'), modes || '–'),
         kv(S(st.sexBy === 'person' || !st.sex ? 'sum_sex' : 'sum_sex_staff'), st.sex ? S('sex_' + st.sex) : '–'),
         st.women ? kv(S('sum_women'), S('on')) : '',
@@ -1421,7 +1421,7 @@
     }
     var dir = view.patient ? pdir() : sdir;
     var lang = view.patient ? st.pLang : st.staffLang;
-    var draftNote = view.patient && LANG[st.pLang].draft ? ' ' + S('draft_banner', { lang: langStaff(LANG[st.pLang]) }) : '';
+    var draftNote = view.patient && LANG[st.pLang].draft ? ' ' + S(LANG[st.pLang].reviewed ? 'draft_banner_reviewed' : 'draft_banner', { lang: langStaff(LANG[st.pLang]) }) : '';
     if (view.patient && st.screen !== 'lang' && hasVoice(st.pLang) === false) draftNote += ' ' + S('no_voice', { lang: langStaff(LANG[st.pLang]) });
     var dialog = st.dialog ? '<div class="overlay" dir="' + sdir + '"><div class="dialog" role="alertdialog" aria-modal="true"><p>' + S(st.dialog.text) + '</p><div class="actions">' +
       btn('secondary', 'dlg-no', S('dlg_cancel')) + btn('danger solid', 'dlg-yes', S(st.dialog.yes)) + '</div></div></div>' : '';

@@ -22,7 +22,7 @@ window.SILA = (function () {
   // flags: kleine Zusatzhilfe für Menschen, die nicht lesen (vorläufige Auswahl, flag-icons, MIT).
   // Arabisch bewusst ohne Flagge (viele Länder); Afghanistan offen, weil zwei Flaggen im Umlauf sind.
   var LANGS = [
-    { code: 'ur', name: 'اردو', word: 'زبان', label: { en: 'Urdu', de: 'Urdu', ar: 'الأردية' }, dir: 'rtl', bcp: 'ur-PK', flags: ['pk', 'in'] },
+    { code: 'ur', name: 'اردو', word: 'زبان', label: { en: 'Urdu', de: 'Urdu', ar: 'الأردية' }, dir: 'rtl', bcp: 'ur-PK', flags: ['pk', 'in'], reviewed: true },
     { code: 'ar', name: 'العربية', word: 'اللغة', label: { en: 'Arabic', de: 'Arabisch', ar: 'العربية' }, dir: 'rtl', bcp: 'ar-SA', flags: [] },
     { code: 'id', name: 'Bahasa Indonesia', word: 'Bahasa', label: { en: 'Indonesian', de: 'Indonesisch', ar: 'الإندونيسية' }, dir: 'ltr', bcp: 'id-ID', flags: ['id'] },
     { code: 'tr', name: 'Türkçe', word: 'Dil', label: { en: 'Turkish', de: 'Türkisch', ar: 'التركية' }, dir: 'ltr', bcp: 'tr-TR', flags: ['tr'] },
@@ -338,6 +338,7 @@ window.SILA = (function () {
     missing_tr: { en: 'There is no translation for {lang} yet. The demo continues in English. The language is noted in the handover.', de: 'Für {lang} gibt es noch keine Übersetzung. Die Demo läuft auf Englisch weiter. Die Sprache wird in der Übergabe vermerkt.' },
     continue: { en: 'Continue', de: 'Weiter' },
     draft_banner: { en: '{lang}: draft translation by Claude, not yet checked by native speakers.', de: '{lang}: Entwurfsübersetzung von Claude, von Muttersprachlern noch nicht geprüft.' },
+    draft_banner_reviewed: { en: '{lang}: draft translation by Claude, reviewed by a university lecturer of this language.', de: '{lang}: Entwurfsübersetzung von Claude, von einem Lektor für diese Sprache durchgesehen.' },
 
     // ----- Selbstauskunft: Hinweise für das Personal -----
     consent_refused: { en: 'The person declined. Use an interpreter or your usual procedure.', de: 'Die Person hat abgelehnt. Bitte Dolmetscher oder das übliche Vorgehen nutzen.' },
@@ -418,6 +419,7 @@ window.SILA = (function () {
     sum_lang: { en: 'Language of the person', de: 'Sprache der Person' },
     sum_lang_demo: { en: 'demo ran in English, no translation yet', de: 'Demo lief auf Englisch, noch keine Übersetzung' },
     sum_lang_draft: { en: 'draft translation, unverified', de: 'Entwurfsübersetzung, ungeprüft' },
+    sum_lang_reviewed: { en: 'draft translation, reviewed by a language lecturer', de: 'Entwurfsübersetzung, von einem Lektor durchgesehen' },
     sum_sex: { en: 'Sex (stated by the person)', de: 'Geschlecht (Angabe der Person)' },
     sum_sex_staff: { en: 'Sex (entered by staff)', de: 'Geschlecht (vom Personal eingetragen)' },
     sum_mode: { en: 'Recorded by', de: 'Erfasst über' },

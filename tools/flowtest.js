@@ -1054,6 +1054,16 @@ if (STRICT) {
   T.has('data-val="7">7</button>', 'Ziffern: andere Sprachen behalten lateinische Ziffern');
 }
 
+// ---------- 19c. Hinweis zum Prüfstand je Sprache ----------
+{
+  const U = boot({ search: '?demo=main&lang=ur' });
+  U.has('von einem Lektor für diese Sprache durchgesehen', 'Prüfstand: Urdu nennt die Durchsicht durch einen Lektor');
+  U.hasNot('Urdu (اردو): Entwurfsübersetzung von Claude, von Muttersprachlern noch nicht geprüft', 'Prüfstand: Urdu gilt nicht mehr als ungeprüft');
+  const N = boot({ search: '?demo=main&lang=bn' });
+  N.has('von Muttersprachlern noch nicht geprüft', 'Prüfstand: Bengalisch bleibt als ungeprüft gekennzeichnet');
+  N.hasNot('von einem Lektor für diese Sprache durchgesehen', 'Prüfstand: Bengalisch nennt keine Durchsicht');
+}
+
 // ---------- 20. Keine Steuerzeichen in den Texten ----------
 // Ein misslungenes Suchen-und-Ersetzen kann Satzzeichen durch unsichtbare Zeichen ersetzen; das fiele sonst niemandem auf.
 ['content.js'].concat(LANG_FILES.map(f => 'lang/' + f)).forEach(f => {
