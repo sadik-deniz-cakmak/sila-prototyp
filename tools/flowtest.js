@@ -105,7 +105,10 @@ for (const s of C.SYMPTOMS.concat(C.SYMPTOMS2)) {
   ok(C.ICONS[s.icon], `Leitsymptom ${s.id}: Piktogramm ${s.icon} fehlt`);
   s.follow.forEach(id => ok(C.Q[id], `Leitsymptom ${s.id}: Frage ${id} fehlt`));
 }
-C.SAFETY.forEach(id => ok(C.Q[id] && C.Q[id].safety, `Sicherheitsfrage ${id} fehlt oder nicht markiert`));
+C.SAFETY.forEach(id => ok(C.Q[id], `Sicherheitsfrage ${id} fehlt`));
+// Rückbestätigung: Allergie, Medikamente, Vorerkrankungen, Schwangerschaft ja; Fasten und letzte Mahlzeit seit v0.7.0 nein
+['allergy', 'allergy_what', 'meds', 'meds_what', 'cond', 'preg'].forEach(id => ok(C.Q[id].safety === true, `Rückbestätigung fehlt bei ${id}`));
+['fasting', 'meal', 'meds_list', 'age'].forEach(id => ok(!C.Q[id].safety, `${id} soll ohne Rückbestätigung sein`));
 C.PILGRIM.forEach(id => ok(C.Q[id] && C.Q[id].pilgrim, `Pilgerfrage ${id} fehlt oder nicht markiert`));
 C.BODY.forEach(r => ok(C.P[r.id], `Körperregion ${r.id} fehlt`));
 for (const profile of Object.keys(C.TALK)) {
@@ -196,10 +199,12 @@ const steps = [
   ['Is it hard to breathe?', 'ans', 'yes'],
   ['Are you sweating a lot?', 'ans', 'yes'],
   ['Were you in the sun for a long time today?', 'ans', 'yes'],
+  ['Do you have a headache?', 'ans', 'yes'],
+  ['Do you feel sick, as if you have to vomit?', 'ans', 'no'],
   ['Did you faint?', 'ans', 'no'],
-  ['Are you vomiting?', 'ans', 'no'],
+  ['Do you feel very weak?', 'ans', 'yes'],
   ['Can you drink water?', 'ans', 'yes'],
-  ['Do you have muscle cramps?', 'ans', 'no'],
+  ['How old are you?', 'ans', 'age_65'],
   ['Are you allergic to anything?', 'ans', 'yes'],
   ['You answered: Yes. Is that right?', 'confirm', 'yes'],
   ['What are you allergic to?', 'sel', 'al_med'],
@@ -212,6 +217,7 @@ const steps = [
   ['Which medicine?', 'sel', 'md_heart'],
   [null, 'sel-done'],
   [null, 'confirm', 'yes'],
+  ['Do you have a list of your medicines with you?', 'ans', 'no'],
   ['Do you have one of these illnesses?', 'sel', 'cd_bp'],
   [null, 'sel', 'cd_none'],
   [null, 'sel-done'],
@@ -221,9 +227,7 @@ const steps = [
   ['Could you be pregnant?', 'ans', 'unknown'],
   [null, 'confirm', 'no'],
   ['Are you fasting today?', 'ans', 'yes'],
-  ['You answered: Yes. Is that right?', 'confirm', 'yes'],
   ['When did you last eat?', 'ans', 'ml_2'],
-  [null, 'confirm', 'yes'],
   ['Are you here with a group?', 'ans', 'yes'],
   ['If you have a pilgrim card or a wristband', 'info-ok']
 ];
@@ -264,7 +268,11 @@ has('<div class="openbox"><strong>Noch zu klären</strong>', 'Übergabe: Kasten 
 has('<li>Mögliche Schwangerschaft: NICHT bestätigt, mit Dolmetscher klären</li>', 'offene Punkte: nicht bestätigte Sicherheitsantwort');
 ok(!/<li>[^<]*(Temperatur|Puls)/.test(sum.split('class="sum-grid"')[0]), 'offene Punkte: vollständige Pflichtwerte erscheinen nicht');
 ok(!/openbox[^]*?(dringend|kritisch|Warnung|urgent|critical)/i.test(sum.split('class="sum-grid"')[0]), 'offene Punkte: keine Wertung der Dringlichkeit');
-has('Fastet heute</dt><dd>Ja <span class="okmark">', 'Fasten als bestätigte Sicherheitsangabe');
+has('Fastet heute</dt><dd>Ja</dd>', 'Fasten steht im Sicherheitsblock, ohne Vermerk zur Bestätigung');
+has('Letzte Mahlzeit</dt><dd>Vor weniger als 2 Stunden</dd>', 'Letzte Mahlzeit ohne Vermerk zur Bestätigung');
+has('Medikamentenliste dabei</dt><dd>Nein</dd>', 'Medikamentenliste im Sicherheitsblock');
+has('Alter</dt><dd>65 oder älter</dd>', 'Alter in der Übergabe');
+has('Starke Schwäche</dt><dd>Ja', 'neue Hitzefrage in der Übergabe');
 has('Angaben zur Pilgerreise', 'Abschnitt Pilgerreise');
 has('Mit einer Gruppe hier</dt><dd>Ja', 'Gruppe in der Übergabe');
 has('Pilgerkarte oder Armband</dt><dd>gebeten, sie dem Personal zu zeigen', 'Hinweis zur Pilgerkarte in der Übergabe');
@@ -282,7 +290,8 @@ if (qr.data) {
   ok(d.m.join() === 'self', 'QR: Betriebsart');
   ok(d.a.pain === 7 && d.a.sun === 'yes' && d.a.group === 'yes', 'QR: Antworten');
   ok(d.s.preg[1] === 0, 'QR: Schwangerschaft nicht bestätigt');
-  ok(d.s.fasting[0] === 'yes' && d.s.fasting[1] === 1, 'QR: Fasten bestätigt');
+  ok(d.a.fasting === 'yes' && d.a.meal === 'ml_2' && !d.s.fasting, 'QR: Fasten und letzte Mahlzeit als einfache Antworten');
+  ok(d.a.age === 'age_65', 'QR: Alter');
   ok(d.s.allergy_what[0][0] === 'al_med', 'QR: Allergie');
   ok(d.h === 1, 'QR: eine Anfrage nach einem Menschen');
   ok(d.cp === 'no' && d.i === 1, 'QR: Begleitperson und Dolmetschung');
@@ -335,6 +344,8 @@ click('back');
 has('Wann hat es angefangen?', 'Zurück zeigt die vorige Frage');
 click('ans', 'on_long');
 click('ans', 4);
+has('Wie alt sind Sie?', 'Alter nach den Folgefragen');
+click('ans', 'age_50_64');
 has('Haben Sie eine Allergie?', 'Sicherheitsfragen');
 click('ans', 'yes');
 has('Ihre Antwort: Ja. Stimmt das?', 'Rückbestätigung');
@@ -346,8 +357,10 @@ click('ans', 'no'); click('confirm', 'yes');            // Medikamente
 click('sel', 'cd_none'); click('sel-done'); click('confirm', 'yes');   // Vorerkrankungen
 hasNot('Könnten Sie schwanger sein?', 'Mann: keine Frage nach Schwangerschaft');
 has('Fasten Sie heute?', 'Mann: weiter mit dem Fasten');
-click('ans', 'no'); click('confirm', 'yes');
-click('ans', 'ml_6'); click('confirm', 'yes');
+click('ans', 'no');
+hasNot('Stimmt das?', 'Fasten ohne Rückbestätigung');
+click('ans', 'ml_6');
+hasNot('Stimmt das?', 'Letzte Mahlzeit ohne Rückbestätigung');
 has('Sind Sie mit einer Gruppe hier?', 'Frage nach der Gruppe');
 click('ans', 'no');
 has('Danke. Das Personal sieht sich jetzt Ihre Antworten an.', 'ohne Gruppe kein Hinweis zur Pilgerkarte');
@@ -379,6 +392,10 @@ has('Wie stark ist der Schmerz?', 'Schmerzfrage');
 click('ans', 3);
 has('Können Sie gehen?', 'Füße: Frage nach dem Gehen');
 click('ans', 'yes');
+has('Blutet es oder ist Eiter da?', 'Füße: Blutung oder Eiter');
+click('ans', 'no');
+has('Ist es geschwollen?', 'Füße: Schwellung');
+click('ans', 'no');
 has('Das Personal hilft Ihnen, Ihre Gruppe zu erreichen.', 'Hinweis Gruppe verloren');
 click('info-ok');
 has('Die Person hat ihre Gruppe verloren', 'automatische Hilfe bei verlorener Gruppe');
@@ -394,6 +411,8 @@ A.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrapp
 has('So haben wir Sie verstanden:', 'Rückbestätigung der freien Angabe');
 has('Ich habe seit gestern starke Kopfschmerzen', 'freie Angabe wird angezeigt');
 click('freeok', 'yes');
+has('Wie alt sind Sie?', 'nach der freien Angabe folgt das Alter');
+click('ans', 'age_u50');
 has('Haben Sie eine Allergie?', 'danach weiter mit den Sicherheitsfragen');
 click('ans', 'no'); click('confirm', 'yes');
 click('ans', 'no'); click('confirm', 'yes');
@@ -436,6 +455,8 @@ click('sel', 'sym_other2');
 click('sel-done');
 has(escHtml(C.P.free_no_speech.ur_f || C.P.free_no_speech.ur), 'kein Sprechmodus für Urdu, stattdessen Person anfordern');
 click('free-skip');
+has(escHtml(C.P.q_age.ur), 'Altersfrage auf Urdu');
+click('ans', 'age_u50');
 has(escHtml(C.P.q_allergy.ur_f || C.P.q_allergy.ur), 'weiter mit Sicherheitsfrage auf Urdu');
 click('staffmenu'); click('end'); click('dlg-yes');
 // weibliche Formen: werden genutzt, wenn die Person eine Frau ist, sonst die allgemeine Form
@@ -567,19 +588,22 @@ click('tconf', 'no');
 has('data-val="q_meds|yes" aria-pressed="true"', 'nicht bestätigt: Die Antwort bleibt stehen');
 has('⚠ NICHT bestätigt, mit Dolmetscher klären', 'nicht bestätigte Antwort im Gespräch ist gekennzeichnet');
 // Eine offene Rückbestätigung geht nicht verloren, wenn das Personal weitertippt (Review-Fund 2)
-click('tans', 'q_fasting|yes');
-has('Rückbestätigung', 'Fasten: Rückbestätigung offen');
+click('tans', 't_diab_q|yes');
+has('Rückbestätigung', 'Diabetes: Rückbestätigung offen');
 click('tcat', 'heat');
 click('tcat', 'safety');
-has('data-val="q_fasting|yes" aria-pressed="true"', 'offene Rückbestätigung bleibt beim Wechsel der Kategorie erhalten');
+has('data-val="t_diab_q|yes" aria-pressed="true"', 'offene Rückbestätigung bleibt beim Wechsel der Kategorie erhalten');
 ok((html().match(/⚠ NICHT bestätigt/g) || []).length >= 2, 'offene Rückbestätigung gilt als nicht bestätigt');
 has('data-val="q_preg|yes"', 'ohne Angabe zum Geschlecht: Frage nach Schwangerschaft sichtbar');
 // Rückbestätigung über die Zeige-Ansicht
-click('tshow', 'q_fasting');
+click('tshow', 't_diab_q');
 click('tshow-ans', 'no');
 has(escHtml(C.P.confirm_q.ur.replace('{answer}', C.P.no.ur)), 'Zeige-Ansicht: Rückbestätigung für die Person');
 click('tshow-conf', 'yes');
-has('class="chipbtn c-no on" data-act="tans" data-val="q_fasting|no"', 'Fasten im Gespräch bestätigt');
+has('class="chipbtn c-no on" data-act="tans" data-val="t_diab_q|no"', 'Diabetes im Gespräch bestätigt');
+// Fasten wird seit v0.7.0 auch im Gespräch nicht mehr rückbestätigt
+click('tans', 'q_fasting|yes');
+has('class="chipbtn c-yes on" data-act="tans" data-val="q_fasting|yes"', 'Fasten im Gespräch: Antwort steht sofort, ohne Rückbestätigung');
 // Mann: Frauen-Kategorie und Schwangerschaft entfallen
 click('tsex', 'm');
 hasNot('data-act="tcat" data-val="women"', 'Mann: keine Kategorie Frauen');
@@ -667,7 +691,8 @@ click('to-summary');
 has('Erfasst über</dt><dd>Selbstauskunft auf dem eigenen Handy, per Code eingelesen', 'Einlesen: Betriebsart in der Übergabe');
 has('Schmerz oder Druck in der Brust, Zu viel Hitze oder Sonne', 'Einlesen: Leitsymptome übernommen');
 has('7 / 10', 'Einlesen: Antworten übernommen');
-has('Fastet heute</dt><dd>Ja <span class="okmark">', 'Einlesen: Sicherheitsantworten mit Bestätigung übernommen');
+has('Fastet heute</dt><dd>Ja</dd>', 'Einlesen: Fasten übernommen, ohne Vermerk zur Bestätigung');
+has('Medikamente <span class="okmark">✓ von der Person bestätigt', 'Einlesen: Sicherheitsantworten mit Bestätigung übernommen');
 has('NICHT bestätigt, mit Dolmetscher klären', 'Einlesen: nicht bestätigte Antwort bleibt gekennzeichnet');
 has('Temperatur (°C)</dt><dd><span class="warnmark">fehlt', 'Einlesen: Vitalzeichen misst das Personal');
 click('end'); click('dlg-yes');
@@ -744,11 +769,13 @@ O.click('resume');
 O.click('sym', 'sym_fever');
 O.click('sym-done');
 ['on_days', 'yes', 'no', 'yes'].forEach(v => O.click('ans', v));
+O.has('How old are you?', 'eigenes Handy: Altersfrage');
+O.click('ans', 'age_u50');
 O.click('ans', 'no'); O.click('confirm', 'yes');
 O.click('ans', 'no'); O.click('confirm', 'yes');
 O.click('sel', 'cd_none'); O.click('sel-done'); O.click('confirm', 'yes');
-O.click('ans', 'no'); O.click('confirm', 'yes');
-O.click('ans', 'ml_more'); O.click('confirm', 'yes');
+O.click('ans', 'no');          // Fasten, ohne Rückbestätigung
+O.click('ans', 'ml_more');     // letzte Mahlzeit, ohne Rückbestätigung
 O.click('ans', 'no');
 O.has('Thank you. Please show this code to the staff.', 'eigenes Handy: Ergebnis als Code');
 O.has('<svg version="1.1"', 'eigenes Handy: QR-Code');
@@ -764,6 +791,7 @@ O2.click('lang', 'en'); O2.click('langconfirm', 'yes'); O2.click('consent', 'yes
 O2.click('sym', 'sym_other'); O2.click('sym-done');
 O2.click('sel', 'sym_other2'); O2.click('sel-done');
 O2.hasNot('data-act="mic"', 'eigenes Handy: kein Mikrofon');
+O2.click('ans', 'age_u50');
 O2.has('Are you allergic to anything?', 'eigenes Handy: „Noch etwas anderes" geht ohne Sprechmodus weiter');
 
 // ---------- 13. Sprache ohne Übersetzung ----------
@@ -800,6 +828,7 @@ has('data-val="reg_head" role="button" tabindex="0" aria-pressed="true"', 'Auswa
 click('sel-done');
 click('ans', 'on_today');
 click('ans', 5);
+click('ans', 'age_u50');
 click('ans', 'yes');
 has('Ihre Antwort: Ja. Stimmt das?', 'Allergie: Rückbestätigung');
 // Fund 3: Übergabe mitten in der Rückbestätigung zeigt die offene Antwort und was nicht gefragt wurde
@@ -818,12 +847,12 @@ has('Ihre Antwort: Ja. Stimmt das?', 'Menü: zurück in die offene Rückbestäti
 click('back');
 has('Haben Sie eine Allergie?', 'Zurück aus der Rückbestätigung');
 click('back');
-has('Wie stark ist der Schmerz?', 'zweites Zurück führt zur vorigen Frage');
-click('ans', 5);
+has('Wie alt sind Sie?', 'zweites Zurück führt zur vorigen Frage');
+click('ans', 'age_u50');
 click('ans', 'yes'); click('confirm', 'no');
 has('Haben Sie eine Allergie?', 'erstes Nein: Frage noch einmal');
 click('back');
-click('ans', 5);
+click('ans', 'age_u50');
 click('ans', 'yes'); click('confirm', 'no');
 has('Wogegen sind Sie allergisch?', 'zweites Nein zählt trotz Zurück: weiter mit der nächsten Frage');
 // Fund 5: Die Angabe der Person zum Geschlecht bleibt im Gespräch stehen
@@ -854,11 +883,11 @@ click('sel', 'sym_lost'); click('sel-done');
 click('info-ok');
 has('Die Person hat ihre Gruppe verloren', 'Gruppe verloren: automatische Anfrage');
 click('resume');
-has('Haben Sie eine Allergie?', 'nach der Anfrage weiter mit der nächsten Frage');
+has('Wie alt sind Sie?', 'nach der Anfrage weiter mit der nächsten Frage');
 click('back');
 has('Das Personal hilft Ihnen, Ihre Gruppe zu erreichen.', 'Zurück zeigt den Hinweis noch einmal');
 click('info-ok');
-has('Haben Sie eine Allergie?', 'zweites OK fordert nicht noch einmal an');
+has('Wie alt sind Sie?', 'zweites OK fordert nicht noch einmal an');
 click('staffmenu'); click('to-summary');
 ok((html().match(/· Gruppe verloren/g) || []).length === 1, 'Gruppe verloren steht einmal in der Übergabe');
 click('end'); click('dlg-yes');
@@ -1062,6 +1091,37 @@ if (STRICT) {
   const N = boot({ search: '?demo=main&lang=bn' });
   N.has('von Muttersprachlern noch nicht geprüft', 'Prüfstand: Bengalisch bleibt als ungeprüft gekennzeichnet');
   N.hasNot('von einem Lektor für diese Sprache durchgesehen', 'Prüfstand: Bengalisch nennt keine Durchsicht');
+}
+
+// ---------- 19d. Fassung 0.7.0: Rückmeldung des Hajj-Arztes ----------
+{
+  // Hitzefall: ein Tipp vom Start; nach der Sprachwahl steht die Kategorie Hitze offen, erst die Sätze zum Handeln
+  const H = boot({ search: '' });
+  H.has('data-act="new-heat"', 'Hitzefall: Knopf auf der Startseite');
+  H.click('new-heat');
+  H.click('lang', 'tr');
+  H.has('data-act="tcat" data-val="heat" aria-pressed="true"', 'Hitzefall: Kategorie Hitze ist geöffnet');
+  const h = H.html();
+  const at = k => h.indexOf(C.P[k].de);
+  ok(at('t_shade') > 0 && at('t_lie_legs') > 0 && at('t_drink_slow') > 0, 'Hitzefall: Sätze zum Handeln vorhanden, auch Hinlegen und Beine hoch');
+  ok(at('t_drink_slow') < at('q_sun') && at('t_shade') < at('q_sun'), 'Hitzefall: erst handeln, dann fragen');
+  ['q_sun', 'q_sweat', 'q_headache', 'q_nausea', 't_dizzy_q', 'q_weak'].forEach(k => ok(at(k) > 0, `Hitzefall: Frage ${k} vorhanden`));
+  // Selbstauskunft bei Hitze: die sechs Angaben, die der Arzt für nötig hält, dazu Beginn und Trinken
+  const heat = C.SYMPTOMS.filter(x => x.id === 'sym_heat')[0].follow.join();
+  ok(heat === 'onset,sun,sweat,headache,nausea,faint,weak,drink', 'Hitze in der Selbstauskunft: ' + heat);
+  // neue Kacheln
+  boot({ search: '?demo=main&lang=de' }).has('data-val="sym_head"', 'erste Bildtafel: Kopfschmerzen');
+  boot({ search: '?demo=more&lang=de' }).has('data-val="sym_stomach"', 'zweite Bildtafel: Magenbeschwerden');
+  // Alter steht nach den Folgefragen und vor den Sicherheitsfragen
+  const Q = boot({ search: '?demo=q&q=age&lang=de' });
+  Q.has('Wie alt sind Sie?', 'Altersfrage');
+  Q.has('65 oder älter', 'Altersfrage: drei Stufen');
+  boot({ search: '?demo=q&q=cond&lang=de' }).has('Eine andere Krankheit', 'Vorerkrankungen: Auswahl „andere"');
+  boot({ search: '?demo=q&q=how_injury&lang=de' }).has('Im Gedränge gequetscht', 'Unfallhergang: Gedränge');
+  // Die Frage nach einer Schwangerschaft bleibt für jede Frau im Sicherheitsblock (Gegenprüfung WP28)
+  ok(C.SAFETY.indexOf('preg') >= 0 && C.Q.preg.safety === true && C.Q.preg.notFor === 'm', 'Schwangerschaftsfrage bleibt bei den Sicherheitsfragen');
+  // keine Regel, die auf eine Antwort hin etwas empfiehlt: nur „Gruppe verloren" fordert von selbst einen Menschen an
+  ok(Object.keys(C.Q).filter(k => C.Q[k].autoHuman).join() === 'lost', 'keine neue automatische Reaktion auf Antworten');
 }
 
 // ---------- 20. Keine Steuerzeichen in den Texten ----------

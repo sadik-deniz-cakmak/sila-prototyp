@@ -13,6 +13,15 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 - **Einverständnis:** Sätze mit „Sind Sie einverstanden?" (`consent_q`, `t_clothes`, `t_uncover`, `t_ok_q`; bis 06.12.2026 hieß es im Ausgangstext „Ist das in Ordnung?"). Ein „Ja" muss eindeutig Zustimmung bedeuten.
 - **Dritte Personen:** Arzt, Dolmetscher und Begleitperson stehen meist in der allgemeinen Form. Wo die Sprache das Geschlecht zeigt, kann eine Patientin etwas anderes erwarten.
 
+## Neue Sätze in Version 0.7.0 (26.12.2026)
+
+42 Sätze sind neu: die Altersfrage, die Kacheln „Kopfschmerzen" und „Magenbeschwerden", Folgefragen zu zehn Beschwerden (unter anderem Durchfall, Unfallhergang, Regelblutung, Ausfluss) und drei Sätze für den Hitzefall. Sie stehen in `content.js` unter „Folgefragen seit v0.7.0". Alle Übersetzungen sind maschinelle Entwürfe; jede Sprache wurde einmal blind zurückübersetzt und verglichen, 45 Stellen wurden danach geändert. Kein Mensch hat diese Sätze gelesen, auch nicht im Urdu: Der Lektor kennt nur die 184 älteren Sätze.
+
+Besonders unsicher und zuerst zu prüfen:
+- die Fragen an Frauen (`q_missed_period`, `q_last_period`, `lp_4w`, `lp_longer`, `lp_none`, `q_discharge`, `q_burn_urine`): Gesucht ist das höfliche Wort, das in einer Klinik üblich ist. `lp_none` muss „endgültig" meinen, damit eine Schwangere es nicht antippt.
+- Alltagswörter für Verstopfung, Sodbrennen, Eiter, Krampfanfall und pfeifendes Atmen, vor allem im Hausa (dort ließ sich fast nichts nachschlagen).
+- Persisch: Wörter, die eine Vorlesestimme ohne Vokalzeichen falsch lesen kann (`q_wheeze`), und die Klammerwörter für Dari.
+
 ## Urdu (`ur.js`)
 
 **Stand 06.12.2026:** Ein Urdu-Lektor einer deutschen Universität hat die Sätze am 24.11.2026 durchgesehen. 29 Sätze sind nach seinen Korrekturen geändert, vor allem „antippen" (jetzt „wählen" oder „drücken" statt „berühren"), die Zeitform bei Ankündigungen und einzelne Wörter. Die Tabelle unten zeigt den Stand vor der Durchsicht; offen sind daraus noch `t_staff` („طبی ٹیم" ist hochsprachlich, Jüngere verstehen eher das englische Wort), `f_ritual_ref` („مناسک" ist sehr hochsprachlich; Vorschlag „مناسکِ حج").

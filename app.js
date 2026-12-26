@@ -38,7 +38,7 @@
   var SAFEQ = Object.create(null);
   Object.keys(C.Q).forEach(function (k) {
     if (C.Q[k].icon) PICON[C.Q[k].text] = C.Q[k].icon;
-    if (C.Q[k].safety && C.Q[k].type === 'yn') SAFEQ[C.Q[k].text] = k;
+    if ((C.Q[k].safety || C.SAFETY.indexOf(k) >= 0) && C.Q[k].type === 'yn') SAFEQ[C.Q[k].text] = k;
   });
   var TITEM = { clinic: Object.create(null), field: Object.create(null) };
   Object.keys(TITEM).forEach(function (p) {
@@ -342,6 +342,8 @@
         html: '<section class="home">' +
           '<div class="hero"><p class="hero-date">' + esc(todayLine()) + '</p><h1 class="display">' + S('home_title') + '</h1><p class="hero-sub">' + S('home_sub') + '</p></div>' +
           '<div class="modes">' + modeCard('self', 'new-self', 'person') + modeCard('talk', 'new-talk', 'speech') + modeCard('field', 'new-field', 'compass') + '</div>' +
+          '<button class="heat-start" data-act="new-heat"><span class="mode-ic">' + ic('heat') + '</span>' +
+          '<span class="heat-tx"><strong>' + S('heat_start_title') + '</strong><span>' + S('heat_start_text') + '</span></span>' + ic('arrow', 'flip') + '</button>' +
           '<div class="home-cols"><div>' +
           '<h2 class="sec">' + S('more_title') + '</h2><div class="rows">' + navRow('poster', 'qr', 'go', 'poster') + navRow('scan', 'scan', 'go', 'scan') + navRow('sample', 'doc', 'sample') + navRow('about', 'info', 'go', 'about') + '</div>' +
           '</div><div>' +
@@ -708,10 +710,18 @@
         kv(S('sum_main'), st.symptoms.map(function (s) { return S(s); }).join(sep(st.staffLang)) || '–')
       ].join('');
       var asked = st.queue.filter(function (id) { return QN[id]; });
+      // Fragen des Sicherheitsblocks samt ihrer Unterfragen: sie stehen im eigenen Abschnitt, auch wenn sie
+      // (wie Fasten, letzte Mahlzeit, Medikamentenliste) nicht rückbestätigt werden
+      var inBlock = Object.create(null);
+      C.SAFETY.forEach(function (id) {
+        inBlock[id] = true;
+        var th = QN[id].then || {};
+        Object.keys(th).forEach(function (a) { th[a].forEach(function (sub) { inBlock[sub] = true; }); });
+      });
       // Offene Punkte der Verständigung: nicht gefragt, nicht bestätigt, unklar, unterschiedlich beantwortet,
       // Pflichtwert fehlt. Keine klinische Wertung und keine Reihenfolge nach Schwere.
       var open = [];
-      var ans = asked.filter(function (id) { return !QN[id].safety && !QN[id].pilgrim && QN[id].type !== 'board' && st.answers[id] !== undefined; })
+      var ans = asked.filter(function (id) { return !QN[id].safety && !inBlock[id] && !QN[id].pilgrim && QN[id].type !== 'board' && st.answers[id] !== undefined; })
         .map(function (id) {
           if (QN[id].type !== 'free') return kv(S(QN[id].label), valStaff(id, st.answers[id]));
           var a = st.answers[id];
@@ -725,13 +735,15 @@
       talkAnswers().forEach(function (e) { if (SAFEQ[e.id] && e.v !== 'unclear') talkBy[SAFEQ[e.id]] = e; });
       function safParts(id) {
         var s = st.safety[id];
+        // ohne Rückbestätigung gefragt: Antwort ohne Vermerk „bestätigt" oder „nicht bestätigt"
+        if (!s && !QN[id].safety && st.answers[id] !== undefined) s = { value: st.answers[id], ok: null };
         var pend = !s && st.pending && st.pending.qid === id ? st.pending : null;
         var t = talkBy[id];
         var selfVal = s ? s.value : pend ? pend.value : null;
         var parts = [];
-        if (s) parts.push(valStaff(id, s.value) + mark(s.ok));
+        if (s) parts.push(valStaff(id, s.value) + (s.ok === null ? '' : mark(s.ok)));
         else if (pend) parts.push(valStaff(id, pend.value) + mark(false));
-        if ((s && !s.ok) || pend) open.push(S(QN[id].label) + ': ' + S('not_confirmed'));
+        if ((s && s.ok === false) || pend) open.push(S(QN[id].label) + ': ' + S('not_confirmed'));
         if (t && selfVal !== t.v) {
           parts.push(valStaff(id, t.v) + mark(t.ok === true) + ' <span class="small">(' + S('sum_in_talk') + ')</span>');
           if (selfVal !== null) open.push(S(QN[id].label) + ': ' + S('sum_conflict'));
@@ -811,6 +823,8 @@
     st.symptoms.forEach(function (sid) {
       SYM[sid].follow.forEach(function (id) { if (q.indexOf(id) < 0) q.push(id); });
     });
+    // das Alter nach den Folgefragen und vor den Sicherheitsfragen
+    if (q.indexOf('age') < 0) q.push('age');
     C.SAFETY.concat(C.PILGRIM).forEach(function (id) {
       if (C.Q[id].notFor && C.Q[id].notFor === st.sex) return;
       q.push(id);
@@ -1246,6 +1260,8 @@
       var v = s[k];
       var q = QN[k];
       if (q && q.safety && Array.isArray(v) && validAnswer(q, v[0])) st.safety[k] = { value: v[0], ok: !!v[1], tries: 1 };
+      // Codes älterer Fassungen: Fasten und letzte Mahlzeit standen dort bei den rückbestätigten Antworten
+      else if (q && !q.safety && Array.isArray(v) && validAnswer(q, v[0]) && st.answers[k] === undefined) st.answers[k] = v[0];
     });
     st.queue = Object.keys(st.answers).concat(Object.keys(st.safety));
     st.qi = st.queue.length;
@@ -1461,6 +1477,8 @@
     switch (a) {
       case 'new-self': startCase('self'); go('lang'); break;
       case 'new-talk': startCase('talk'); go('tlang'); break;
+      // Hitzefall: gleich ins Gespräch, nach der Sprachwahl steht die Kategorie Hitze offen
+      case 'new-heat': startCase('talk'); st.talk.cat = 'heat'; go('tlang'); break;
       case 'new-field': startCase('field'); st.talk.profile = 'field'; go('tlang'); break;
       case 'sample': sampleCase(); go('summary'); break;
       case 'staffLang': if (SL[v]) { st.staffLang = v; setPref('staffLang', v); render(); } break;
@@ -1664,14 +1682,14 @@
     st.symptoms = ['sym_heat', 'sym_dizzy'];
     st.queue = buildQueue();
     st.queue.splice(st.queue.indexOf('allergy') + 1, 0, 'allergy_what');
-    st.queue.splice(st.queue.indexOf('meds') + 1, 0, 'meds_what');
+    st.queue.splice(st.queue.indexOf('meds') + 1, 0, 'meds_what', 'meds_list');
     st.queue.push('card');
-    st.answers = { onset: 'on_hour', sun: 'yes', faint: 'yes', vomit: 'yes', drink: 'no', cramps: 'yes', head_hit: 'no', chestpain: 'no', group: 'yes', card: 'ok' };
+    st.answers = { onset: 'on_hour', sun: 'yes', sweat: 'yes', headache: 'yes', nausea: 'yes', faint: 'yes', weak: 'yes', drink: 'no', head_hit: 'no', chestpain: 'no',
+      age: 'age_65', meds_list: 'no', fasting: 'yes', meal: 'ml_more', group: 'yes', card: 'ok' };
     st.safety = {
       allergy: { value: 'yes', ok: true, tries: 1 }, allergy_what: { value: ['al_med'], ok: true, tries: 1 },
-      meds: { value: 'yes', ok: true, tries: 1 }, meds_what: { value: ['md_diab', 'md_heart'], ok: true, tries: 1 },
-      cond: { value: ['cd_diab', 'cd_bp'], ok: true, tries: 1 }, preg: { value: 'no', ok: true, tries: 1 },
-      fasting: { value: 'yes', ok: true, tries: 1 }, meal: { value: 'ml_more', ok: false, tries: 2 }
+      meds: { value: 'yes', ok: true, tries: 1 }, meds_what: { value: ['md_diab', 'md_heart'], ok: false, tries: 2 },
+      cond: { value: ['cd_diab', 'cd_bp'], ok: true, tries: 1 }, preg: { value: 'no', ok: true, tries: 1 }
     };
     st.qi = st.queue.length;
     st.patientDoneAt = 214000;

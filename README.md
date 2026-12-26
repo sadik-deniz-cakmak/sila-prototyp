@@ -2,6 +2,8 @@
 
 Stand 14.11.2026. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
 
+**Neu in v0.7.0 (26.12.2026), nach der Durchsicht des Fragenkatalogs durch einen Arzt, der seit vielen Jahren Pilger begleitet:** Altersfrage in drei Stufen. Neue Kacheln „Kopfschmerzen" und „Magenbeschwerden". Zusätzliche Folgefragen bei Atemnot, Erbrechen oder Durchfall, Sturz oder Verletzung (Hergang, Beweglichkeit), Schwäche, Füßen, Augen, Ohren, Haut, Wasserlassen und Frauengesundheit. Bei den Vorerkrankungen die Auswahl „Eine andere Krankheit", nach „Medikamente: Ja" die Frage nach einer Liste. Fasten und letzte Mahlzeit werden weiter gefragt, aber nicht mehr rückbestätigt. **Hitzefall:** ein Knopf auf der Startseite führt nach der Sprachwahl direkt zu den Sätzen zum Handeln (kühler Ort, hinlegen und Beine hoch, Kleidung lockern, kühlen, langsam trinken), danach folgen wenige Ja-Nein-Fragen. Jeder Vorschlag wurde gegen das Triage-Werkzeug der WHO geprüft; nicht übernommen ist, was einer Einstufung durch die App nahekäme. 42 neue Sätze je Sprache, alle maschinelle Entwürfe, einmal blind rückübersetzt.
+
 **Neu in v0.6.0 (nur die Gestaltung, Ablauf und Inhalte wie in v0.5.0):** Aufbau wie auf iPhone und iPad mit großen Titeln, gruppierten Listen, Schaltern und Auswahlleisten. Ruhiger, warmer Grund ohne Farbverläufe, ein Akzent in dunklem Türkisgrün, Hauptknöpfe schwarz. Der Satz in der Sprache der Person steht in der Akzentfarbe und größer als der Satz für das Personal. Lautsprecher-Knöpfe sind 48 Pixel groß, die Hauptaktion der Person bleibt unten am Bildschirmrand stehen. Schrift ist die Systemschrift des Geräts: auf iPhone, iPad und Mac San Francisco, auf anderen Geräten Inter (falls vorhanden), Segoe UI oder Roboto; für Arabisch und Persisch außerhalb von Apple-Geräten IBM Plex Sans Arabic.
 
 **Farben:** Grün ist auf den Seiten der Person allein der Knopf für Ja, Rot allein der für Nein; beide tragen zusätzlich Haken und Kreuz. Lautsprecher und Hauptknöpfe sind schwarz. Die Schmerzskala läuft ohne Farbton von Weiß nach Dunkelgrau. Erfasste Antworten erscheinen beim Personal neutral dunkel, damit keine Farbe wie eine Wertung wirkt. Alle Textfarben erfüllen 4,5:1, Zeichen und Ränder von Bedienflächen 3:1 (WCAG). Ob die Farben und Zeichen von Pilgern so verstanden werden, ist nicht getestet.
@@ -75,18 +77,18 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## Sprachen
 
-Die Quelltexte stehen auf Englisch und Deutsch in `content.js` (184 Sätze). Alle anderen Sprachen liegen als Entwurf in `lang/`. Regeln für Übersetzung und Prüfung: `lang/README.md`. Unsicherste Stellen je Sprache: `lang/PRUEFHINWEISE.md`.
+Die Quelltexte stehen auf Englisch und Deutsch in `content.js` (226 Sätze). Alle anderen Sprachen liegen als Entwurf in `lang/`. Regeln für Übersetzung und Prüfung: `lang/README.md`. Unsicherste Stellen je Sprache: `lang/PRUEFHINWEISE.md`.
 
 | Sprache | Datei | Stand |
 |---|---|---|
-| Urdu | `lang/ur.js` | Entwurf, 184 Sätze, 11 weibliche Formen |
-| Arabisch | `lang/ar.js` | Entwurf, 184 Sätze, weibliche Formen; dazu die Oberfläche für das Personal |
-| Indonesisch | `lang/id.js` | Entwurf, 184 Sätze |
-| Türkisch | `lang/tr.js` | Entwurf, 184 Sätze |
-| Bengalisch | `lang/bn.js` | Entwurf, 184 Sätze, **besonders unsicher** |
-| Persisch (Farsi, Dari) | `lang/fa.js` | Entwurf, 184 Sätze |
-| Hausa | `lang/ha.js` | Entwurf, 184 Sätze, **besonders unsicher** |
-| Französisch | `lang/fr.js` | Entwurf, 184 Sätze |
+| Urdu | `lang/ur.js` | 184 Sätze von einem Urdu-Lektor durchgesehen (November 2026), 42 neuere Sätze Entwurf; 11 weibliche Formen |
+| Arabisch | `lang/ar.js` | Entwurf, 226 Sätze, weibliche Formen; dazu die Oberfläche für das Personal |
+| Indonesisch | `lang/id.js` | Entwurf, 226 Sätze |
+| Türkisch | `lang/tr.js` | Entwurf, 226 Sätze |
+| Bengalisch | `lang/bn.js` | Entwurf, 226 Sätze, **besonders unsicher** |
+| Persisch (Farsi, Dari) | `lang/fa.js` | Entwurf, 226 Sätze |
+| Hausa | `lang/ha.js` | Entwurf, 226 Sätze, **besonders unsicher** |
+| Französisch | `lang/fr.js` | Entwurf, 226 Sätze |
 
 Vor einem Einsatz gilt der Prozess aus dem Prototyp-Plan: zwei unabhängige Fachübersetzungen, Rückübersetzung, kognitive Interviews und klinische Freigabe.
 
@@ -98,7 +100,7 @@ node tools/flowtest.js --strict   zusätzlich: alle Sprachen vollständig, Arabi
 node tools/check_lang.js          Sprachdateien gegen die Quelltexte prüfen
 ```
 
-Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 06.12.2026, Version 0.6.0: 3801 Prüfungen, 0 Fehler; mit `--strict` 5652 Prüfungen, 0 Fehler (Stand 08.12.2026). Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
+Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 26.12.2026, Version 0.7.0: 4365 Prüfungen, 0 Fehler; mit `--strict` 6636 Prüfungen, 0 Fehler. Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
 
 Zusätzlich geprüft: Darstellung mit Chrome auf Tablet- und Handybreite, auf Deutsch und Arabisch; ein unabhängiges Review des Codes mit 20 Funden. Behoben sind daraus unter anderem eine Schleife nach „Person anfordern", eine Sicherheitsantwort im Gespräch, die verloren gehen konnte, eine Übergabe, die nicht zeigte, was nicht gefragt wurde, ein Mikrofon, das beim Seitenwechsel weiterlief, und Lücken beim Prüfen eingelesener Codes. Offen gebliebene Funde stehen unter „Grenzen".
 
@@ -125,7 +127,7 @@ An die Adresse anhängen. `&staff=ar|en|de` wählt die Sprache des Personals, `&
 
 ## Grenzen und nächste Schritte
 
-1. **Sätze:** klinische Durchsicht aller 184 Sätze, dann Fachübersetzung nach dem Prozess im Prototyp-Plan. Die Struktur nimmt weitere Sprachen ohne Codeänderung auf: eine Datei in `lang/` und ein Eintrag in `LANGS`.
+1. **Sätze:** klinische Durchsicht aller 226 Sätze durch weitere Fachleute, dann Fachübersetzung nach dem Prozess im Prototyp-Plan. Die Struktur nimmt weitere Sprachen ohne Codeänderung auf: eine Datei in `lang/` und ein Eintrag in `LANGS`.
 2. **Audio:** Die Gerätestimme ist ein Platzhalter. Für viele Startsprachen hat ein Windows-Rechner keine Stimme. Geprüfte Aufnahmen werden in `content.js` unter `AUDIO` eingetragen und dann statt der Gerätestimme abgespielt.
 3. **Piktogramme:** Platzhalter, noch nicht mit Pilgern getestet (Methode nach ISO 9186). Einige Antwortkacheln haben noch kein Bild (Beginn, Häufigkeit, Art der Allergie, Art der Medikamente, Vorerkrankungen, letzte Mahlzeit); dort hilft bisher nur der Lautsprecher. Die Körperkarte braucht einen eigenen Test für „rechts" und „links" und eine Rückansicht.
 4. **Einlesen per Kamera** geht nur, wo der Browser QR-Codes erkennt (Chrome auf Android). Sonst den Inhalt einfügen oder den Beispielcode laden. Auf dem eigenen Handy geht der Ergebnis-Code verloren, wenn der Browser die Seite im Hintergrund verwirft.

@@ -210,6 +210,16 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .mode-foot { margin-top: auto; padding-top: 16px; display: block; }
 .mode-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: var(--r-md); background: var(--ink); color: #fff; font-weight: 600; font-size: .95rem; }
 .mode-go .ic { width: 18px; height: 18px; stroke-width: 2.6; }
+/* Hitzefall: ein Tipp vom Start bis zu den Sätzen zum Kühlen */
+.heat-start {
+  display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; padding: 16px 20px; text-align: start;
+  background: var(--surface); color: var(--ink); border: none; border-radius: var(--r-xl); box-shadow: var(--shadow);
+}
+.heat-start .mode-ic { margin-bottom: 0; flex: none; }
+.heat-tx { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.heat-tx strong { font-size: 1.12rem; font-weight: 700; }
+.heat-tx span { color: var(--muted); font-size: .86rem; }
+.heat-start > .ic { width: 22px; height: 22px; stroke-width: 2.4; flex: none; }
 .home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
 /* gruppierte Liste */
 .rows { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
