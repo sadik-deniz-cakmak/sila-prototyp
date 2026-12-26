@@ -173,9 +173,15 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .linkbtn { background: none; border: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .done-row { display: flex; justify-content: center; margin-top: 24px; }
-/* Tablet: Die Hauptaktion der Person bleibt unten am Bildschirmrand stehen. Auf dem Handy und bei
-   niedrigem Bildschirm steht sie am Ende der Seite: Wer dort „Fertig" erreicht, hat alle Kacheln gesehen. */
-@media (min-width: 601px) and (min-height: 521px) {
+/* Die Hauptaktion der Person bleibt unten am Bildschirmrand stehen, auch auf dem Handy: Wer eine Kachel gewählt
+   hat, sieht sofort, wie es weitergeht. Folgen darunter noch Kacheln, zeigt ein Pfeil über der Leiste nach unten
+   (Klasse „more", gesetzt in app.js). Nur bei sehr niedrigem Bildschirm steht die Aktion am Ende der Seite. */
+.done-row.more::before {
+  content: ''; position: absolute; top: -15px; left: 50%; width: 64px; height: 26px; margin-left: -32px; border-radius: 13px;
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16l14 14 14-14'/%3E%3C/svg%3E") center / 20px no-repeat;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .22); pointer-events: none;
+}
+@media (min-height: 521px) {
   .done-row {
     position: sticky; bottom: 0; z-index: 3;
     margin: 24px calc(-1 * var(--gx)) 0; padding: 12px var(--gx) calc(12px + env(safe-area-inset-bottom, 0px));
@@ -328,6 +334,13 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 /* Lange Wörter (Deutsch, Türkisch, Indonesisch) brechen um, statt aus der Kachel zu laufen */
 .tile > span, .ans > span { max-width: 100%; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .saywrap > .tile { padding-top: 46px; }
+/* Bildkacheln: Das Bild steht mittig und der Lautsprecher in der Ecke daneben, nicht darüber. Das spart je Reihe
+   Höhe (13 Kacheln passen auf ein Tablet) und lässt Platz für ein größeres Bild. Sprachkacheln haben kein Bild
+   und behalten den Abstand, damit ein langer Name nicht unter den Lautsprecher läuft. */
+.saywrap > .tile.sym, .saywrap > .tile.opt { padding-top: 16px; padding-bottom: 12px; gap: 8px; min-height: 140px; }
+.saywrap > .tile.sym + .say, .saywrap > .tile.opt + .say { width: 44px; height: 44px; top: 6px; inset-inline-end: 6px; }
+.tile.sym .ticon, .tile.opt .ticon { width: 76px; height: 76px; }
+.tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 40px; height: 40px; }
 /* Bildkacheln: Das Bild sitzt in jeder Kachel auf derselben Höhe, egal ob die Beschriftung ein-, zwei- oder dreizeilig ist */
 .tile.sym, .tile.opt { justify-content: flex-start; }
 .ans-wrap { flex: 1 1 200px; max-width: 320px; }
@@ -370,11 +383,13 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 
 /* ---------- Zahlenleiste 0–10, ohne Gesichter ---------- */
 .scale { display: flex; gap: 6px; align-items: flex-end; justify-content: center; margin-top: 12px; }
-/* Von Weiß nach Dunkelgrau, ohne Farbton: Die Skala soll weder nach „Ja-Grün" noch nach einer Ampel aussehen */
+/* Von hellem Creme über Orange nach dunklem Rot: Die Farbe soll als Schmerz gelesen werden, je dunkler, desto stärker.
+   Ohne Grün, weil Grün auf den Seiten der Person allein „Ja" bedeutet. Die Helligkeit fällt gleichmäßig, damit die
+   Reihenfolge auch bei Farbsehschwäche erkennbar bleibt. Kontrast der Zahlen geprüft mit uebergabe_2026-11-14/kontrast.js. */
 .num {
   flex: 1; min-width: 40px; max-width: 78px; height: calc(62px + var(--h) * 9px);
   border-radius: 14px; border: none; color: var(--ink);
-  background: hsl(40, 8%, calc(100% - var(--h) * 8%)); font-size: 1.45rem; font-weight: 700;
+  background: hsl(calc(48 - var(--h) * 4.8), 85%, calc(96% - var(--h) * 6.2%)); font-size: 1.45rem; font-weight: 700;
   box-shadow: inset 0 0 0 1px rgba(28, 28, 30, .16);
 }
 .num.dark { color: #fff; }
@@ -599,8 +614,9 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .card { padding: 18px 16px; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
   .ph-ans { padding-inline-start: 0; }
-  .num { min-width: 0; font-size: 1.1rem; border-radius: 10px; }
-  .scale { gap: 3px; }
+  /* Schmerzskala in zwei Reihen (0 bis 5, 6 bis 10): In einer Reihe wären die Knöpfe nur 30 Pixel breit */
+  .scale { flex-wrap: wrap; gap: 6px; align-items: stretch; }
+  .num { flex: 0 0 calc((100% - 30px) / 6); min-width: 0; max-width: none; height: 64px; font-size: 1.35rem; border-radius: 12px; }
   /* Kopfzeile der Patientenseiten bleibt einzeilig: Neben dem Zurück-Knopf entfällt das Logo,
      ein langer Text im Knopf „Eine Frau anfordern" bricht auf zwei Zeilen um, statt abgeschnitten zu werden */
   .bar-patient { flex-wrap: nowrap; gap: 6px; }
@@ -660,4 +676,9 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .tc input { border: 1px solid #999; padding: 6px 8px; background: #fff; }
   .qr { box-shadow: none; padding: 0; }
   .poster-body { grid-template-columns: 260px minmax(0, 1fr); }
+}
+
+@media (max-width: 380px) {
+  .tile.sym .ticon, .tile.opt .ticon { width: 64px; height: 64px; }
+  .tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 34px; height: 34px; }
 }

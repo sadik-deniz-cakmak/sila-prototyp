@@ -97,7 +97,7 @@ window.SILA = (function () {
     sym_tooth: { en: 'Toothache', de: 'Zahnschmerzen' },
     sym_skin: { en: 'Skin problem or rash', de: 'Hautproblem oder Ausschlag' },
     sym_urine: { en: 'Problem when passing urine', de: 'Probleme beim Wasserlassen' },
-    sym_stomach: { en: 'Stomach problems', de: 'Magenbeschwerden' },
+    sym_stomach: { en: 'Stomach problems', de: 'Magenprobleme' },
     sym_women: { en: 'Women’s health or pregnancy', de: 'Frauengesundheit oder Schwangerschaft' },
     sym_fear: { en: 'Fear, worry or confusion', de: 'Angst, Sorgen oder Verwirrtheit' },
     sym_lost: { en: 'I lost my group', de: 'Ich habe meine Gruppe verloren' },

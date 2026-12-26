@@ -253,8 +253,8 @@
   function scale(act) {
     var b = '';
     for (var i = 0; i <= 10; i++) {
-      // ab 7 ist die Fläche so dunkel, dass die Zahl weiß stehen muss (Kontrast geprüft mit uebergabe_2026-11-14/kontrast.js)
-      b += '<button class="num' + (i >= 7 ? ' dark' : '') + '" style="--h:' + i + '" data-act="' + act + '" data-val="' + i + '">' + pDigits(i) + '</button>';
+      // ab 8 ist die Fläche so dunkel, dass die Zahl weiß stehen muss (Kontrast geprüft mit uebergabe_2026-11-14/kontrast.js)
+      b += '<button class="num' + (i >= 8 ? ' dark' : '') + '" style="--h:' + i + '" data-act="' + act + '" data-val="' + i + '">' + pDigits(i) + '</button>';
     }
     return '<div class="scale" dir="ltr">' + b + '</div>';
   }
@@ -1451,6 +1451,19 @@
     current = fn();
     app.innerHTML = shell(current);
     document.documentElement.lang = current.patient ? st.pLang : st.staffLang;
+    moreHint();
+  }
+  // Pfeil über der Leiste „Fertig", solange darunter noch Inhalt folgt
+  function moreHint() {
+    var row = app.querySelector('.done-row');
+    if (!row || !row.classList || !window.innerHeight) return;
+    // „mehr" nur, wenn die Leiste gerade Kacheln oder Antworten verdeckt
+    var prev = row.previousElementSibling;
+    row.classList.toggle('more', !!prev && prev.getBoundingClientRect().bottom > row.getBoundingClientRect().top + 8);
+  }
+  if (window.addEventListener) {
+    window.addEventListener('scroll', moreHint, { passive: true });
+    window.addEventListener('resize', moreHint);
   }
 
   function go(screen) {

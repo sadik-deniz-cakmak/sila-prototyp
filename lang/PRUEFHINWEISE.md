@@ -15,7 +15,7 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 
 ## Neue Sätze in Version 0.7.0 (26.12.2026)
 
-42 Sätze sind neu: die Altersfrage, die Kacheln „Kopfschmerzen" und „Magenbeschwerden", Folgefragen zu zehn Beschwerden (unter anderem Durchfall, Unfallhergang, Regelblutung, Ausfluss) und drei Sätze für den Hitzefall. Sie stehen in `content.js` unter „Folgefragen seit v0.7.0". Alle Übersetzungen sind maschinelle Entwürfe; jede Sprache wurde einmal blind zurückübersetzt und verglichen, 45 Stellen wurden danach geändert. Kein Mensch hat diese Sätze gelesen, auch nicht im Urdu: Der Lektor kennt nur die 184 älteren Sätze.
+42 Sätze sind neu: die Altersfrage, die Kacheln „Kopfschmerzen" und „Magenprobleme", Folgefragen zu zehn Beschwerden (unter anderem Durchfall, Unfallhergang, Regelblutung, Ausfluss) und drei Sätze für den Hitzefall. Sie stehen in `content.js` unter „Folgefragen seit v0.7.0". Alle Übersetzungen sind maschinelle Entwürfe; jede Sprache wurde einmal blind zurückübersetzt und verglichen, 45 Stellen wurden danach geändert. Kein Mensch hat diese Sätze gelesen, auch nicht im Urdu: Der Lektor kennt nur die 184 älteren Sätze.
 
 Besonders unsicher und zuerst zu prüfen:
 - die Fragen an Frauen (`q_missed_period`, `q_last_period`, `lp_4w`, `lp_longer`, `lp_none`, `q_discharge`, `q_burn_urine`): Gesucht ist das höfliche Wort, das in einer Klinik üblich ist. `lp_none` muss „endgültig" meinen, damit eine Schwangere es nicht antippt.
