@@ -481,6 +481,7 @@ window.SILA = (function () {
     sum_talk: { en: 'Conversation (led by staff)', de: 'Gespräch (vom Personal geführt)' },
     sum_said: { en: 'Sentences played', de: 'Abgespielte Sätze' },
     sum_vitals: { en: 'Vital signs', de: 'Vitalzeichen' },
+    sum_meta: { en: 'About this record', de: 'Zur Erfassung' },
     sum_time: { en: 'Start and duration', de: 'Beginn und Dauer' },
     sum_human: { en: 'Requests for a person', de: 'Anfragen nach einem Menschen' },
     sum_companion: { en: 'Companion who can translate', de: 'Begleitperson, die übersetzen kann' },
@@ -917,6 +918,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.7.4'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.8.0'
   };
 })();

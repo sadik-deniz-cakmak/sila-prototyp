@@ -272,7 +272,8 @@ ok(!/openbox[^]*?(dringend|kritisch|Warnung|urgent|critical)/i.test(sum.split('c
 has('Fastet heute</dt><dd>Ja</dd>', 'Fasten steht im Sicherheitsblock, ohne Vermerk zur Bestätigung');
 has('Letzte Mahlzeit</dt><dd>Vor weniger als 2 Stunden</dd>', 'Letzte Mahlzeit ohne Vermerk zur Bestätigung');
 has('Medikamentenliste dabei</dt><dd>Nein</dd>', 'Medikamentenliste im Sicherheitsblock');
-has('Alter</dt><dd>65 oder älter</dd>', 'Alter in der Übergabe');
+ok(/class="sum-who">[^<]*65 oder älter/.test(html()), 'Alter im Kopf der Übergabe');
+hasNot('Alter</dt><dd>65 oder älter</dd>', 'Alter steht nicht noch einmal unter den Antworten');
 has('Starke Schwäche</dt><dd>Ja', 'neue Hitzefrage in der Übergabe');
 has('Angaben zur Pilgerreise', 'Abschnitt Pilgerreise');
 has('Mit einer Gruppe hier</dt><dd>Ja', 'Gruppe in der Übergabe');
@@ -809,6 +810,63 @@ click('end'); click('dlg-yes');
   B.click('staffmenu'); B.click('to-summary');
   B.hasNot('Anfragen nach einem Menschen</dt><dd>keine', 'die Anfrage bleibt in der Übergabe vermerkt');
   B.click('end'); B.click('dlg-yes');
+}
+
+// ---------- 6g. Übergabe: Kopf mit Hauptproblem, Geschlecht, Alter, Sprache; Erfassung am Ende (seit v0.8.0) ----------
+{
+  const H = boot();
+  H.click('new-self'); H.click('lang', 'tr'); H.click('langconfirm', 'yes'); H.click('consent', 'yes'); H.click('sex', 'f');
+  H.click('sym', 'sym_heat'); H.click('sym-done');
+  // bis zur Frage nach Kopfschmerzen alles mit „Nein" beantworten, auch die Kopfschmerzen selbst
+  let n = 0;
+  const kopf = escHtml(C.P.q_headache.tr);
+  while (!H.html().includes(kopf) && n++ < 20) {
+    const m = H.html().match(/data-act="ans" data-val="([^"]+)"/);
+    H.click('ans', H.html().includes('data-act="ans" data-val="no"') ? 'no' : m[1]);
+  }
+  H.has(kopf, 'Hitze: Frage nach Kopfschmerzen erreicht');
+  H.click('ans', 'no');
+  n = 0;
+  while (!H.html().includes(escHtml(C.P.q_age.tr)) && n++ < 20) {
+    const m = H.html().match(/data-act="ans" data-val="([^"]+)"/);
+    H.click('ans', H.html().includes('data-act="ans" data-val="no"') ? 'no' : m[1]);
+  }
+  H.click('ans', 'age_65');
+  H.click('staffmenu'); H.click('to-summary');
+  let h = H.html();
+  ok(h.includes('<p class="sum-main">' + C.P.sym_heat.de + '</p>'), 'Kopf der Übergabe: Hauptproblem groß an erster Stelle');
+  ok(/<p class="sum-who">Frau · 65 oder älter · Türkisch/.test(h), 'Kopf der Übergabe: Geschlecht, Alter, Sprache in einer Zeile');
+  ok(h.indexOf('class="sum-top"') < h.indexOf('class="openbox"') && h.indexOf('class="openbox"') < h.indexOf('>' + C.S.sum_vitals.de + '<'), 'Reihenfolge: Kopf, „Noch zu klären", Vitalzeichen');
+  ok(h.indexOf('>' + C.S.sum_meta.de + '<') > h.indexOf('>' + C.S.sum_safety.de + '<'), 'Reihenfolge: Angaben zur Erfassung stehen nach den Sicherheitsfragen');
+  ok(h.indexOf(C.S.sum_consent.de + '</dt>') > h.indexOf('>' + C.S.sum_meta.de + '<'), 'Einwilligung steht unter „Zur Erfassung"');
+  H.hasNot(C.S.sum_companion.de + '</dt><dd>–', 'leere Zeile zur Begleitperson entfällt');
+  H.hasNot(C.S.sum_main.de + '</dt>', 'Hauptproblem steht nicht mehr als gewöhnliche Zeile da');
+  // dieselbe Frage im Gespräch anders beantwortet: offener Punkt
+  H.hasNot(C.S[C.Q.headache.label].de + ': ' + C.S.sum_conflict.de, 'ohne Gespräch kein Widerspruch');
+  H.click('to-talk');
+  H.click('tcat', 'heat');
+  H.click('tans', 'q_headache|yes');
+  H.click('to-summary');
+  H.has('<li>' + C.S[C.Q.headache.label].de + ': ' + C.S.sum_conflict.de + '</li>', 'Kopfschmerzen in Selbstauskunft „Nein", im Gespräch „Ja": steht unter „Noch zu klären"');
+  // gleiche Antwort in beiden Wegen: kein offener Punkt
+  H.click('to-talk');
+  H.click('tans', 'q_headache|no');
+  H.click('to-summary');
+  H.hasNot(C.S[C.Q.headache.label].de + ': ' + C.S.sum_conflict.de, 'gleiche Antwort in beiden Wegen: kein Widerspruch');
+  H.click('end'); H.click('dlg-yes');
+  // Alter „Weiß nicht": steht nicht im Kopf, sondern bleibt bei den Antworten
+  H.click('new-self'); H.click('lang', 'de'); H.click('langconfirm', 'yes'); H.click('consent', 'yes'); H.click('sex', 'm');
+  H.click('sym', 'sym_cough'); H.click('sym-done');
+  n = 0;
+  while (!H.html().includes(escHtml(C.P.q_age.de)) && n++ < 20) {
+    const m = H.html().match(/data-act="ans" data-val="([^"]+)"/);
+    H.click('ans', H.html().includes('data-act="ans" data-val="no"') ? 'no' : m[1]);
+  }
+  H.click('ans', 'unknown');
+  H.click('staffmenu'); H.click('to-summary');
+  ok(/<p class="sum-who">Mann · Deutsch/.test(H.html()), 'Alter unbekannt: Kopf nennt nur Geschlecht und Sprache');
+  H.has(C.S[C.Q.age.label].de + '</dt><dd>' + C.P.unknown.de, 'Alter unbekannt: bleibt als Zeile bei den Antworten');
+  H.click('end'); H.click('dlg-yes');
 }
 
 // ---------- 7. Frauenbereich und Ablehnung ----------

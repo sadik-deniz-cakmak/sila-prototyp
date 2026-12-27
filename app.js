@@ -712,14 +712,22 @@
     summary: function () {
       var L = LANG[st.selLang] || LANG.en;
       var modes = usedModes().map(function (m) { return S('sum_mode_' + m); }).join(' + ');
-      var head = [
+      // Kopf der Übergabe (seit v0.8.0): zuerst, weswegen die Person da ist, dann wer sie ist. Ohne Farbe und ohne Wertung.
+      // Das Alter steht hier und nicht mehr am Ende der Antworten; „Weiß nicht" beim Alter bleibt bei den Antworten.
+      var ageTop = st.answers.age !== undefined && st.answers.age !== 'unknown';
+      var mainLine = st.symptoms.map(function (s) { return S(s); }).join(sep(st.staffLang));
+      var who = [st.sex ? S('sex_' + st.sex) : '', ageTop ? valStaff('age', st.answers.age) : '', esc(langStaff(L))]
+        .filter(function (x) { return x; }).join(' · ');
+      var top = '<div class="sum-top"><p class="sum-top-label">' + S('sum_main') + '</p><p class="sum-main">' + (mainLine || '–') + '</p>' +
+        '<p class="sum-who">' + who + '</p></div>';
+      // Angaben zur Erfassung stehen am Ende: Sie sind für die Behandlung zweitrangig. Leere Zeilen entfallen.
+      var metaHead = [
         kv(S('sum_lang'), esc(langStaff(L)) + (L.has ? (L.draft ? ' · ' + S(L.reviewed ? 'sum_lang_reviewed' : 'sum_lang_draft') : '') : ' · ' + S('sum_lang_demo'))),
         kv(S('sum_mode'), modes || '–'),
         kv(S(st.sexBy === 'person' || !st.sex ? 'sum_sex' : 'sum_sex_staff'), st.sex ? S('sex_' + st.sex) : '–'),
         st.women ? kv(S('sum_women'), S('on')) : '',
         kv(S('sum_consent'), st.consent ? S(st.consent) : '–'),
-        kv(S('sum_companion'), st.companion ? S(st.companion) : '–'),
-        kv(S('sum_main'), st.symptoms.map(function (s) { return S(s); }).join(sep(st.staffLang)) || '–')
+        st.companion ? kv(S('sum_companion'), S(st.companion)) : ''
       ].join('');
       var asked = st.queue.filter(function (id) { return QN[id]; });
       // Fragen des Sicherheitsblocks samt ihrer Unterfragen: sie stehen im eigenen Abschnitt, auch wenn sie
@@ -733,7 +741,7 @@
       // Offene Punkte der Verständigung: nicht gefragt, nicht bestätigt, unklar, unterschiedlich beantwortet,
       // Pflichtwert fehlt. Keine klinische Wertung und keine Reihenfolge nach Schwere.
       var open = [];
-      var ans = asked.filter(function (id) { return !QN[id].safety && !inBlock[id] && !QN[id].pilgrim && QN[id].type !== 'board' && st.answers[id] !== undefined; })
+      var ans = asked.filter(function (id) { return !QN[id].safety && !inBlock[id] && !QN[id].pilgrim && QN[id].type !== 'board' && st.answers[id] !== undefined && !(id === 'age' && ageTop); })
         .map(function (id) {
           if (QN[id].type !== 'free') return kv(S(QN[id].label), valStaff(id, st.answers[id]));
           var a = st.answers[id];
@@ -816,18 +824,27 @@
         if (e.ok === false) open.push(esc(look(C.P, e.id, st.staffLang)) + ' ' + S('not_confirmed'));
         else if (e.v === 'unclear') open.push(esc(look(C.P, e.id, st.staffLang)) + ' ' + S('t_unclear'));
       });
+      // Dieselbe Ja-Nein-Frage in Selbstauskunft und Gespräch verschieden beantwortet: ein offener Punkt der Verständigung.
+      // Bisher galt das nur für vier Sicherheitsfragen; jetzt für jede Frage, die es in beiden Wegen mit demselben Satz gibt.
+      var byText = Object.create(null);
+      asked.forEach(function (id) { if (!QN[id].safety && !SAFEQ[QN[id].text]) byText[QN[id].text] = id; });
+      talkAnswers().forEach(function (e) {
+        var qid = byText[e.id];
+        var a = qid ? st.answers[qid] : undefined;
+        if ((a === 'yes' || a === 'no') && (e.v === 'yes' || e.v === 'no') && a !== e.v) open.push(S(QN[qid].label) + ': ' + S('sum_conflict'));
+      });
       if (missingList().length) open.push(missingText());
       function sec(title, body) { return body ? '<h2>' + S(title) + '</h2><dl>' + body + '</dl>' : ''; }
       return {
         html: '<section class="card summary"><div class="sum-head"><h1>' + S('summary_title') + '</h1>' + codeChip() +
           '<span class="sum-lang" lang="' + L.code + '" dir="' + L.dir + '">' + esc(L.name) + '</span></div>' +
+          top +
           (open.length ? '<div class="openbox"><strong>' + S('sum_open') + '</strong><ul>' + open.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul></div>' : '') +
           '<div class="sum-grid"><div>' +
-          '<dl>' + head + '</dl>' +
-          '<h2>' + S('sum_vitals') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
+          '<h2 class="first">' + S('sum_vitals') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
           sec('sum_answers', ans) + sec('sum_safety', saf) + sec('sum_pilgrim', pil) +
           sec('sum_talk', tk + (said.length ? kv(S('sum_said'), said.map(function (e) { return esc(look(C.P, e.id, st.staffLang)); }).join(' · ')) : '')) +
-          '<dl class="meta">' + kv(S('sum_time'), timeLine) + kv(S('sum_human'), humanLine) + kv(S('sum_interp'), interpLine) + '</dl>' +
+          '<h2>' + S('sum_meta') + '</h2><dl class="meta">' + metaHead + kv(S('sum_time'), timeLine) + kv(S('sum_human'), humanLine) + kv(S('sum_interp'), interpLine) + '</dl>' +
           '<label class="tc"><span>' + S('triage_cat') + '</span><input type="text" maxlength="20" data-field="triageCat" value="' + esc(st.triageCat) + '"></label>' +
           '</div><div class="qrcol"><div id="qr" class="qr">' + qrSvg(json) + '</div><p class="small">' + S('qr_hint') + '</p>' +
           '<details class="noprint"><summary>' + S('qr_data') + '</summary><pre id="qr-json" dir="ltr">' + esc(json) + '</pre></details></div></div>' +

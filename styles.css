@@ -528,6 +528,12 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .sexfix .ic { width: 18px; height: 18px; stroke-width: 2.4; }
 .muted { color: var(--muted); font-weight: 400; }
 .sum-lang { background: var(--tint); color: var(--accent); border-radius: 10px; padding: 4px 14px; font-size: 1.2rem; font-weight: 600; }
+/* Kopf der Übergabe: weswegen die Person da ist, darunter wer sie ist. Ohne Farbe, nur Größe und Stärke. */
+.sum-top { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow); padding: 16px 18px; margin: 4px 0 14px; }
+.sum-top-label { margin: 0 0 4px; font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.sum-main { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.25; }
+.sum-who { margin: 8px 0 0; font-size: 1.12rem; font-weight: 600; }
+.summary h2.first { margin-top: 4px; }
 .sum-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; }
 .summary h2 { font-size: .74rem; margin: 20px 16px 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 dl { margin: 0; }
@@ -613,6 +619,10 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .qicon .ic { width: 88px; height: 88px; padding: 18px; }
   .card { padding: 18px 16px; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
+  /* Übergabe am Handy: kurze Werte stehen am Ende derselben Zeile, lange rutschen darunter. Das halbiert die Länge. */
+  .summary dl:not(.vit-tiles) .kv { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 14px; }
+  .summary dl:not(.vit-tiles) .kv dd { margin-inline-start: auto; text-align: end; }
+  .sum-main { font-size: 1.35rem; }
   .ph-ans { padding-inline-start: 0; }
   /* Schmerzskala in zwei Reihen (0 bis 5, 6 bis 10): In einer Reihe wären die Knöpfe nur 30 Pixel breit */
   .scale { flex-wrap: wrap; gap: 6px; align-items: stretch; }
@@ -671,6 +681,9 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .vit-tiles .kv { padding: 5px 8px; border: 1px solid #999; border-radius: 8px; background: #fff; box-shadow: none; }
   .vit-tiles dd { font-size: 12pt; }
   .openbox { padding: 6px 10px; margin: 4px 0 8px; background: #fff; box-shadow: none; border: 1px solid #000; border-radius: 8px; }
+  .sum-top { padding: 4px 0 6px; margin: 2px 0 6px; background: #fff; box-shadow: none; border-radius: 0; border-bottom: 1px solid #000; }
+  .sum-main { font-size: 1.25rem; }
+  .sum-who { margin-top: 2px; font-size: 1rem; }
   .sum-lang { background: #fff; border: 1px solid #999; color: #000; }
   .summary .tc { margin-top: 10px; padding: 0; box-shadow: none; }
   .tc input { border: 1px solid #999; padding: 6px 8px; background: #fff; }
