@@ -631,7 +631,7 @@ window.SILA = (function () {
     where: { type: 'body', text: 'q_where', label: 'lbl_where' },
     onset: { type: 'single', text: 'q_onset', label: 'lbl_onset', icon: 'clock', options: ['on_hour', 'on_today', 'on_days', 'on_long'] },
     pain: { type: 'scale', text: 'q_pain', label: 'lbl_pain', icon: 'pain' },
-    breath: { type: 'yn', text: 'q_breath', label: 'lbl_breath', icon: 'breath' },
+    breath: { type: 'yn', text: 'q_breath', label: 'lbl_breath', icon: 'breath', sameAs: 'sym_breath' },
     sweat: { type: 'yn', text: 'q_sweat', label: 'lbl_sweat', icon: 'sweat' },
     spread: { type: 'yn', text: 'q_spread', label: 'lbl_spread', icon: 'chest' },
     cough: { type: 'yn', text: 'q_cough', label: 'lbl_cough', icon: 'cough' },
@@ -641,14 +641,14 @@ window.SILA = (function () {
     drink: { type: 'yn', text: 'q_drink', label: 'lbl_drink', icon: 'water' },
     vomit: { type: 'yn', text: 'q_vomit', label: 'lbl_vomit', icon: 'vomit' },
     vomit_count: { type: 'single', text: 'q_vomit_count', label: 'lbl_vomit_count', icon: 'vomit', options: ['cnt_0', 'cnt_1', 'cnt_3', 'cnt_6'] },
-    blood_vomit: { type: 'yn', text: 'q_blood_vomit', label: 'lbl_blood_vomit', icon: 'bleed' },
+    blood_vomit: { type: 'yn', text: 'q_blood_vomit', label: 'lbl_blood_vomit', icon: 'bleed', skipIf: { vomit_count: 'cnt_0' } },
     bleed_now: { type: 'yn', text: 'q_bleed_now', label: 'lbl_bleed_now', icon: 'bleed' },
     head_hit: { type: 'yn', text: 'q_head_hit', label: 'lbl_head_hit', icon: 'injury' },
     one_side: { type: 'yn', text: 'q_one_side', label: 'lbl_one_side', icon: 'weak' },
     speech: { type: 'yn', text: 'q_speech', label: 'lbl_speech', icon: 'speech' },
     walk: { type: 'yn', text: 'q_walk', label: 'lbl_walk', icon: 'walk' },
     sun: { type: 'yn', text: 'q_sun', label: 'lbl_sun', icon: 'heat' },
-    headache: { type: 'yn', text: 'q_headache', label: 'lbl_headache', icon: 'head' },
+    headache: { type: 'yn', text: 'q_headache', label: 'lbl_headache', icon: 'head', sameAs: 'sym_head' },
     cramps: { type: 'yn', text: 'q_cramps', label: 'lbl_cramps', icon: 'muscle' },
     // seit v0.7.0, nach der Durchsicht durch einen Hajj-Arzt (Bericht WP28)
     age: { type: 'single', text: 'q_age', label: 'lbl_age', icon: 'person', options: ['age_u50', 'age_50_64', 'age_65'] },
@@ -661,7 +661,7 @@ window.SILA = (function () {
     tight: { type: 'yn', text: 'q_tight', label: 'lbl_tight', icon: 'breath' },
     wheeze: { type: 'yn', text: 'q_wheeze', label: 'lbl_wheeze', icon: 'breath' },
     diarr_count: { type: 'single', text: 'q_diarr_count', label: 'lbl_diarr_count', icon: 'stomach', options: ['cnt_0', 'cnt_1', 'cnt_3', 'cnt_6'] },
-    blood_stool: { type: 'yn', text: 'q_blood_stool', label: 'lbl_blood_stool', icon: 'bleed' },
+    blood_stool: { type: 'yn', text: 'q_blood_stool', label: 'lbl_blood_stool', icon: 'bleed', skipIf: { diarr_count: 'cnt_0' } },
     bleed_pus: { type: 'yn', text: 'q_bleed_pus', label: 'lbl_bleed_pus', icon: 'foot' },
     swollen: { type: 'yn', text: 'q_swollen', label: 'lbl_swollen', icon: 'foot' },
     eye_itch: { type: 'yn', text: 'q_eye_itch', label: 'lbl_eye_itch', icon: 'eye' },
@@ -916,6 +916,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.7.2'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.7.3'
   };
 })();

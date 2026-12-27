@@ -736,6 +736,9 @@
           else if (!(a.ok && a.bk)) open.push(S(QN[id].label) + ': ' + S(a.ok ? 'free_ok_orig' : 'not_confirmed'));
           return kv(S(QN[id].label) + (a.skip ? '' : ' <span class="small">(' + S('free_mt') + ')</span>'), freeStaff(a));
         }).join('');
+      // Zweite Bildtafel nur mit „Weiß nicht" beantwortet: Das Anliegen ist nicht beschrieben, das Personal klärt es
+      var moreAns = st.answers.more;
+      if (Array.isArray(moreAns) && moreAns.length && moreAns.every(function (x) { return x === 'unknown'; })) open.push(S(QN.more.label) + ': ' + S('free_skipped'));
       // Sicherheitsangaben: Jede Frage erscheint, auch wenn sie nicht gefragt oder nicht fertig bestätigt wurde.
       // Eine Antwort aus dem Gespräch zur selben Frage steht daneben; weicht sie ab, ist das ein offener Punkt.
       var talkBy = Object.create(null);
@@ -751,6 +754,8 @@
         if (s) parts.push(valStaff(id, s.value) + (s.ok === null ? '' : mark(s.ok)));
         else if (pend) parts.push(valStaff(id, pend.value) + mark(false));
         if ((s && s.ok === false) || pend) open.push(S(QN[id].label) + ': ' + S('not_confirmed'));
+        // „Weiß nicht" ist keine Auskunft: bei rückbestätigten Fragen bleibt es ein offener Punkt, auch wenn die Person es bestätigt hat
+        else if (s && QN[id].safety && (s.value === 'unknown' || (Array.isArray(s.value) && s.value.indexOf('unknown') >= 0))) open.push(S(QN[id].label) + ': ' + valStaff(id, 'unknown'));
         if (t && selfVal !== t.v) {
           parts.push(valStaff(id, t.v) + mark(t.ok === true) + ' <span class="small">(' + S('sum_in_talk') + ')</span>');
           if (selfVal !== null) open.push(S(QN[id].label) + ': ' + S('sum_conflict'));
@@ -825,10 +830,18 @@
     return S('vit_missing', { list: m.map(function (v) { return ts(v.l); }).join(sep(st.staffLang)) });
   }
 
+  // Zwei Regeln gegen Leerlauf (seit v0.7.3), beide stehen als Angabe an der Frage in content.js:
+  // sameAs: Die Frage entfällt, wenn die gleichbedeutende Kachel schon gewählt ist („Atemnot" und „Fällt Ihnen das Atmen schwer?").
+  // skipIf: Die Frage entfällt nach einer bestimmten Antwort („Ist Blut im Erbrochenen?" nach „Gar nicht").
+  function sameAsTile(id) { return !!(C.Q[id].sameAs && st.symptoms.indexOf(C.Q[id].sameAs) >= 0); }
+  function skipNow(id) {
+    var k = C.Q[id] && C.Q[id].skipIf;
+    return !!k && Object.keys(k).some(function (qid) { return st.answers[qid] === k[qid]; });
+  }
   function buildQueue() {
     var q = [];
     st.symptoms.forEach(function (sid) {
-      SYM[sid].follow.forEach(function (id) { if (q.indexOf(id) < 0) q.push(id); });
+      SYM[sid].follow.forEach(function (id) { if (q.indexOf(id) < 0 && !sameAsTile(id)) q.push(id); });
     });
     // das Alter nach den Folgefragen und vor den Sicherheitsfragen
     if (q.indexOf('age') < 0) q.push('age');
@@ -1016,7 +1029,7 @@
         var sym = SYM[sid];
         if (!sym) return;
         if (st.symptoms.indexOf(sid) < 0) st.symptoms.push(sid);
-        sym.follow.forEach(function (id) { if (st.queue.indexOf(id) < 0 && add.indexOf(id) < 0) add.push(id); });
+        sym.follow.forEach(function (id) { if (st.queue.indexOf(id) < 0 && add.indexOf(id) < 0 && !sameAsTile(id)) add.push(id); });
       });
       Array.prototype.splice.apply(st.queue, [st.qi + 1, 0].concat(add));
     }
@@ -1057,6 +1070,8 @@
       Array.prototype.splice.apply(st.queue, [st.qi + 1, 0].concat(add));
     }
     st.qi++;
+    // Fragen, deren Antwort durch eine frühere schon feststeht, kommen nicht mehr; „Zurück" stellt sie wieder her
+    while (st.qi < st.queue.length && skipNow(st.queue[st.qi])) st.queue.splice(st.qi, 1);
     if (st.qi >= st.queue.length) { st.patientDoneAt = elapsed(); log('patient_done'); return OWN ? 'selfcode' : 'end_patient'; }
     return 'q';
   }
@@ -1077,9 +1092,28 @@
     st.selLang = v;
     st.pLang = LANG[v].has ? v : 'en';
     log('lang', v);
-    if (st.mode === 'self') { go(LANG[v].has ? 'langconfirm' : 'missing'); return; }
+    if (st.mode === 'self') {
+      // Wird mitten im Fall noch einmal eine Sprache gewählt, kann eine andere Person am Gerät stehen.
+      // Was die vorige Person angegeben hat, darf nicht mitwandern: Einwilligung, Geschlecht, Beschwerden, Antworten.
+      if (st.consent !== null || st.sexBy === 'person' || st.symptoms.length || st.queue.length) resetSelf();
+      go(LANG[v].has ? 'langconfirm' : 'missing');
+      return;
+    }
     if (!st.talk.cat) st.talk.cat = talkCats()[0].id;
     go('talk');
+  }
+
+  // Selbstauskunft auf Anfang, ohne das Gespräch und die Vitalzeichen des Personals zu verlieren.
+  // Gab es noch kein Gespräch und keine Vitalzeichen, ist es ein neuer Fall mit neuem Code.
+  function resetSelf() {
+    var staffData = st.talk.log.length > 0 || Object.keys(st.vitals).length > 0;
+    st.consent = null;
+    if (st.sexBy === 'person') { st.sex = null; st.sexBy = null; }
+    st.symptoms = []; st.queue = []; st.qi = 0;
+    st.answers = {}; st.safety = {}; st.tries = {}; st.pending = null; st.sel = []; st.hist = []; st.autoDone = {};
+    st.free = null; st.patientDoneAt = null;
+    if (!staffData) { st.code = newCode(); st.human = []; st.companion = null; }
+    log('self_reset', staffData ? 'same-case' : 'new-code');
   }
 
   function startCase(mode) {
@@ -1261,8 +1295,9 @@
       var q = QN[k];
       if (!q || q.safety) return;
       if (q.type === 'free') {
-        if (v === 'skip') st.answers[k] = { skip: true };
-        else if (v && typeof v === 'object') st.answers[k] = { text: String(v.t || '').slice(0, 500), tr: v.tr ? String(v.tr).slice(0, 500) : null, mt: v.tr ? 'device' : 'none', ok: !!v.ok, bk: !!v.bk };
+        // Freien Text aus einem Code nimmt die Übergabe nicht an: Auf dem Handy entsteht keiner, er käme also von außen
+        // und stünde sonst mit dem Vermerk „bestätigt" zwischen den festen Antworten.
+        if (v === 'skip' || (v && typeof v === 'object')) st.answers[k] = { skip: true };
       } else if (validAnswer(q, v)) st.answers[k] = v;
     });
     Object.keys(s).forEach(function (k) {
@@ -1530,7 +1565,12 @@
         selToggle(v); render();
         if (st.tts && st.sel.indexOf(v) >= 0) say(v);
         break;
-      case 'sel-done': if (st.sel.length) answer(st.sel.slice()); break;
+      case 'sel-done':
+        // Nur annehmen, was diese Frage kennt: Eine Auswahl, die aus einer anderen Ansicht stehen blieb
+        // (Zeige-Ansicht im Gespräch), darf nicht als Antwort in der Selbstauskunft landen.
+        if (st.sel.length && !(C.Q[st.queue[st.qi]] && validAnswer(C.Q[st.queue[st.qi]], st.sel))) { st.sel = []; render(); break; }
+        if (st.sel.length) answer(st.sel.slice());
+        break;
       case 'info-ok': answer('ok'); break;
       case 'confirm': confirmAnswer(v === 'yes'); break;
       case 'human': if (st.screen !== 'human') requestHuman('button', st.screen); break;
@@ -1611,7 +1651,7 @@
         break;
       case 'tshow-conf': tConfirm(v === 'yes'); go('talk'); break;
       case 'tshow-body': if (st.sel.length) { tAnswer(st.talk.show, st.sel.slice()); st.sel = []; go('talk'); } break;
-      case 'tshow-back': go('talk'); break;
+      case 'tshow-back': st.sel = []; go('talk'); break;
       case 'end-field': resetCase(true); break;
       // ----- Aushang und Einlesen -----
       case 'scan-start': startScan(); break;

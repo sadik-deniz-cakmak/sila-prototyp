@@ -601,6 +601,168 @@ click('end'); click('dlg-yes');
   X.has(escHtml(C.S.staff_menu.de), 'unbekannte Sprache in der Adresse: Menü wie ohne Angabe');
 }
 
+// ---------- 6d. Fehler aus der Prüfrunde vom 27.12.2026, die eine falsche Übergabe erzeugen konnten ----------
+{
+  // tippt „Ja" bei Rückbestätigungen, sonst „Nein", „Weiß nicht" oder die erste Auswahl, bis der Text auf der Seite steht
+  const bis = (ctx, text) => {
+    let n = 0;
+    while (!ctx.html().includes(text) && n++ < 60) {
+      const h = ctx.html();
+      let m;
+      if (h.includes('data-act="confirm" data-val="yes"')) ctx.click('confirm', 'yes');
+      else if (h.includes('data-act="ans" data-val="no"')) ctx.click('ans', 'no');
+      else if (h.includes('data-act="ans" data-val="unknown"')) ctx.click('ans', 'unknown');
+      else if ((m = h.match(/data-act="ans" data-val="([^"]+)"/))) ctx.click('ans', m[1]);
+      else if ((m = h.match(/data-act="sel" data-val="([^"]+)"/))) { ctx.click('sel', m[1]); ctx.click('sel-done'); }
+      else if (h.includes('data-act="info-ok"')) ctx.click('info-ok');
+      else break;
+    }
+    ok(ctx.html().includes(text), 'Hilfslauf erreicht die Seite „' + text + '"');
+  };
+  const qText = id => escHtml(C.P[C.Q[id].text].de);
+  const lbl = id => C.S[C.Q[id].label].de;
+  const start = (ctx, lang, sex, sym) => {
+    ctx.click('new-self'); ctx.click('lang', lang); ctx.click('langconfirm', 'yes'); ctx.click('consent', 'yes'); ctx.click('sex', sex);
+    ctx.click('sym', sym); ctx.click('sym-done');
+  };
+
+  // „Weiß nicht" bei Allergie, Medikamenten und Vorerkrankungen bleibt ein offener Punkt, auch wenn es bestätigt ist
+  const U = boot();
+  start(U, 'de', 'm', 'sym_cough');
+  bis(U, qText('allergy'));
+  U.click('ans', 'unknown'); U.click('confirm', 'yes');
+  U.has(qText('meds'), 'nach der Allergie folgt die Frage nach Medikamenten');
+  U.click('ans', 'unknown'); U.click('confirm', 'yes');
+  U.has(qText('cond'), 'danach die Vorerkrankungen');
+  U.click('sel', 'unknown'); U.click('sel-done'); U.click('confirm', 'yes');
+  U.click('staffmenu'); U.click('to-summary');
+  ['allergy', 'meds', 'cond'].forEach(id => U.has(lbl(id) + ': ' + C.P.unknown.de, '„Weiß nicht" bei ' + id + ' steht unter „Noch zu klären"'));
+  U.click('end'); U.click('dlg-yes');
+  // ein klares „Nein" ist kein offener Punkt
+  start(U, 'de', 'm', 'sym_cough');
+  bis(U, qText('cond'));
+  U.click('staffmenu'); U.click('to-summary');
+  U.hasNot(lbl('allergy') + ': ', 'ein bestätigtes „Nein" bei der Allergie ist kein offener Punkt');
+  U.click('end'); U.click('dlg-yes');
+  // zweite Bildtafel nur mit „Weiß nicht": Das Anliegen gilt als nicht beschrieben
+  start(U, 'de', 'm', 'sym_other');
+  U.click('sel', 'unknown'); U.click('sel-done');
+  U.click('staffmenu'); U.click('to-summary');
+  U.has(C.S.lbl_more.de + ': ' + C.S.free_skipped.de, 'zweite Bildtafel „Weiß nicht": Vermerk „persönlich klären"');
+  U.click('end'); U.click('dlg-yes');
+
+  // Eine Auswahl, die nicht zur Frage gehört, wird nicht als Antwort angenommen (Körperstelle bei den Vorerkrankungen)
+  start(U, 'de', 'm', 'sym_cough');
+  bis(U, qText('cond'));
+  U.raw('sel', 'reg_head'); U.raw('sel-done');
+  U.has(qText('cond'), 'fremde Auswahl: Die Frage nach den Vorerkrankungen bleibt stehen');
+  U.hasNot(escHtml(C.P.reg_head.de), 'fremde Auswahl: „Kopf" wird nicht zur Rückbestätigung vorgelegt');
+  U.click('sel', 'cd_diab'); U.click('sel-done');
+  U.has(escHtml(C.P.cd_diab.de), 'danach lässt sich die Frage normal beantworten');
+  U.click('confirm', 'yes');
+  U.click('staffmenu'); U.click('to-summary');
+  U.hasNot(lbl('cond') + '</dt><dd>' + C.P.reg_head.de, 'fremde Auswahl steht nicht in der Übergabe');
+  U.click('end'); U.click('dlg-yes');
+
+  // Wählt mitten im Fall jemand noch einmal eine Sprache, erbt er nichts von der Person davor
+  const N = boot();
+  start(N, 'ur', 'm', 'sym_heat');
+  let guard = 0;
+  while (!N.html().includes('data-act="lang" data-val="id"') && guard++ < 12) N.click('back');
+  ok(N.html().includes('data-act="lang" data-val="id"'), 'mit „Zurück" bis zur Sprachwahl');
+  N.click('lang', 'id'); N.click('langconfirm', 'yes'); N.click('consent', 'yes');
+  N.has('data-act="sex" data-val="f"', 'nach neuer Sprachwahl wird wieder nach Frau oder Mann gefragt');
+  N.click('sex', 'f');
+  N.has(escHtml(C.P.q_main.id), 'danach die Beschwerdetafel auf Indonesisch');
+  N.click('sym', 'sym_fever'); N.click('sym-done');
+  N.click('staffmenu'); N.click('to-summary');
+  N.hasNot(C.P.sym_heat.de, 'die Beschwerde der vorigen Person steht nicht in der Übergabe');
+  N.has(C.P.sym_fever.de, 'die Beschwerde der neuen Person steht in der Übergabe');
+  N.click('end'); N.click('dlg-yes');
+  // ein Fehltipp bei der Sprache (gleich korrigiert) setzt nichts zurück und braucht es auch nicht
+  N.click('new-self'); N.click('lang', 'tr'); N.click('langconfirm', 'no'); N.click('lang', 'fr'); N.click('langconfirm', 'yes');
+  N.has(escHtml(C.P.consent_title.fr), 'Fehltipp bei der Sprache: danach normal weiter zur Einwilligung');
+  N.click('consent', 'yes'); N.click('sex', 'm'); N.click('staffmenu'); N.click('end'); N.click('dlg-yes');
+}
+
+// ---------- 6e. Fragen, deren Antwort schon feststeht, entfallen (seit v0.7.3) ----------
+{
+  // geht bis zum Text stopText und merkt sich alle Seiten davor; pick(h) darf für eine Seite die Antwort vorgeben
+  const lauf = (ctx, stopText, pick) => {
+    const seen = [];
+    let n = 0;
+    while (!ctx.html().includes(stopText) && n++ < 60) {
+      const h = ctx.html();
+      seen.push(h);
+      let m;
+      const p = pick && pick(h);
+      if (p) ctx.click(p[0], p[1]);
+      else if (h.includes('data-act="confirm" data-val="yes"')) ctx.click('confirm', 'yes');
+      else if (h.includes('data-act="ans" data-val="no"')) ctx.click('ans', 'no');
+      else if (h.includes('data-act="ans" data-val="unknown"')) ctx.click('ans', 'unknown');
+      else if ((m = h.match(/data-act="ans" data-val="([^"]+)"/))) ctx.click('ans', m[1]);
+      else if ((m = h.match(/data-act="sel" data-val="([^"]+)"/))) { ctx.click('sel', m[1]); ctx.click('sel-done'); }
+      else if (h.includes('data-act="info-ok"')) ctx.click('info-ok');
+      else break;
+    }
+    ok(ctx.html().includes(stopText), 'Hilfslauf erreicht die Seite „' + stopText + '"');
+    return seen.join('\n');
+  };
+  const T = id => escHtml(C.P[C.Q[id].text].de);
+  const begin = (ctx, syms) => {
+    ctx.click('new-self'); ctx.click('lang', 'de'); ctx.click('langconfirm', 'yes'); ctx.click('consent', 'yes'); ctx.click('sex', 'm');
+    syms.forEach(s => ctx.click('sym', s));
+    ctx.click('sym-done');
+  };
+  const ende = ctx => { ctx.click('staffmenu'); ctx.click('end'); ctx.click('dlg-yes'); };
+  const K = boot();
+  // Kachel „Atemnot" gewählt: „Fällt Ihnen das Atmen schwer?" kommt nicht mehr
+  begin(K, ['sym_chest', 'sym_breath']);
+  let s = lauf(K, T('allergy'));
+  ok(!s.includes(T('breath')), 'Atemnot gewählt: die gleichbedeutende Frage entfällt');
+  ok(s.includes(T('tight')), 'Atemnot gewählt: die übrigen Folgefragen bleiben');
+  ende(K);
+  begin(K, ['sym_chest']);
+  s = lauf(K, T('allergy'));
+  ok(s.includes(T('breath')), 'nur Brust gewählt: die Frage nach dem Atmen bleibt');
+  ende(K);
+  begin(K, ['sym_heat', 'sym_head']);
+  s = lauf(K, T('allergy'));
+  ok(!s.includes(T('headache')), 'Kopfschmerzen gewählt: die gleichbedeutende Frage entfällt');
+  ok(s.includes(T('nausea')), 'Kopfschmerzen gewählt: die übrigen Folgefragen bleiben');
+  ende(K);
+  begin(K, ['sym_heat']);
+  s = lauf(K, T('allergy'));
+  ok(s.includes(T('headache')), 'nur Hitze gewählt: die Frage nach Kopfschmerzen bleibt');
+  ende(K);
+  // „Gar nicht" erbrochen: keine Frage nach Blut im Erbrochenen; ebenso beim Durchfall
+  const zaehl = (v, d) => h => (h.includes(T('vomit_count')) ? ['ans', v] : h.includes(T('diarr_count')) ? ['ans', d] : null);
+  begin(K, ['sym_vomit']);
+  s = lauf(K, T('allergy'), zaehl('cnt_0', 'cnt_0'));
+  ok(s.includes(T('vomit_count')) && s.includes(T('diarr_count')), 'Erbrechen oder Durchfall: beide Zählfragen werden gestellt');
+  ok(!s.includes(T('blood_vomit')) && !s.includes(T('blood_stool')), 'nach „Gar nicht" entfallen beide Fragen nach Blut');
+  ende(K);
+  begin(K, ['sym_vomit']);
+  s = lauf(K, T('allergy'), zaehl('cnt_1', 'cnt_0'));
+  ok(s.includes(T('blood_vomit')) && !s.includes(T('blood_stool')), 'erbrochen, kein Durchfall: nur die Frage nach Blut im Erbrochenen');
+  ende(K);
+  // „Zurück" nach „Gar nicht" und eine andere Antwort: Die Frage nach Blut kommt wieder
+  begin(K, ['sym_vomit']);
+  lauf(K, T('vomit_count'));
+  K.click('ans', 'cnt_0');
+  K.hasNot(T('blood_vomit'), 'nach „Gar nicht" geht es ohne die Frage nach Blut weiter');
+  K.click('back');
+  K.has(T('vomit_count'), '„Zurück" führt wieder zur Zählfrage');
+  K.click('ans', 'cnt_3');
+  K.has(T('blood_vomit'), 'nach einer anderen Antwort kommt die Frage nach Blut wieder');
+  ende(K);
+  // die Angaben in content.js zeigen auf Kacheln, Fragen und Antworten, die es gibt
+  Object.entries(C.Q).forEach(([id, q]) => {
+    if (q.sameAs) ok(C.SYMPTOMS.concat(C.SYMPTOMS2).some(x => x.id === q.sameAs), `Frage ${id}: sameAs nennt eine Kachel, die es gibt`);
+    if (q.skipIf) Object.entries(q.skipIf).forEach(([k, v]) => ok(C.Q[k] && (C.Q[k].options || []).includes(v), `Frage ${id}: skipIf nennt eine Frage und Antwort, die es gibt`));
+  });
+}
+
 // ---------- 7. Frauenbereich und Ablehnung ----------
 click('toggle', 'women');
 click('new-self');
@@ -799,7 +961,9 @@ A.scanText = JSON.stringify({ v: 1, app: 'sila-x', l: 'en', ui: 'en', c: ['pain'
 click('scan-load');
 click('to-summary');
 ok(!/<script>alert|<img src=x>|<b>x<\/b>|<i>y<\/i>|<svg onload/.test(html()), 'Einlesen: fremder Inhalt wird maskiert');
-has('&lt;b&gt;x&lt;/b&gt;', 'Einlesen: freie Angabe maskiert angezeigt');
+hasNot('&lt;b&gt;x', 'Einlesen: freier Text aus einem Code wird nicht übernommen');
+hasNot('&lt;i&gt;y', 'Einlesen: auch die mitgelieferte Übersetzung nicht');
+has('Freie Angabe: nicht beschrieben, persönlich klären', 'Einlesen: stattdessen der Vermerk „persönlich klären"');
 hasNot('alert(1)', 'Einlesen: unbekannter Antwortwert wird verworfen, nicht angezeigt');
 has('Allergie</dt><dd><span class="muted">nicht gefragt</span>', 'Einlesen: ungültige Sicherheitsantwort gilt als nicht gefragt');
 click('end'); click('dlg-yes');
