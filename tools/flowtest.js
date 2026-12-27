@@ -400,18 +400,20 @@ has('Das Personal hilft Ihnen, Ihre Gruppe zu erreichen.', 'Hinweis Gruppe verlo
 click('info-ok');
 has('Die Person hat ihre Gruppe verloren', 'automatische Hilfe bei verlorener Gruppe');
 click('resume');
-// „Noch etwas anderes" öffnet den Sprechmodus statt einer Sackgasse
-has('Bitte sagen Sie in Ihren eigenen Worten, was los ist.', 'Sprechmodus bei „Noch etwas anderes"');
-has('data-act="mic"', 'Mikrofon-Knopf');
-has('id="free-done" class="primary done" data-act="free-done" disabled', '„Fertig" gesperrt ohne Text');
-click('mic');
-has('Das Mikrofon ist nicht verfügbar', 'Hinweis ohne Mikrofon (Testumgebung)');
-type('data-field', 'freeText', 'Ich habe seit gestern starke Kopfschmerzen');
-A.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
-has('So haben wir Sie verstanden:', 'Rückbestätigung der freien Angabe');
-has('Ich habe seit gestern starke Kopfschmerzen', 'freie Angabe wird angezeigt');
-click('freeok', 'yes');
-has('Wie alt sind Sie?', 'nach der freien Angabe folgt das Alter');
+// „Noch etwas anderes": Der Sprechmodus ist seit v0.7.1 abgeschaltet, damit kein Ton an den Browser-Anbieter geht
+// und die Einwilligung („Es wird nichts aufgenommen") stimmt. Die Seite verweist auf „Person anfordern".
+has('Sprechen gibt es für Ihre Sprache noch nicht.', 'ohne Sprechmodus: Hinweis statt Aufforderung zum Sprechen');
+hasNot('Bitte sagen Sie in Ihren eigenen Worten', 'ohne Sprechmodus: keine Aufforderung zum Sprechen');
+hasNot('data-act="mic"', 'ohne Sprechmodus: kein Mikrofon-Knopf');
+hasNot('data-field="freeText"', 'ohne Sprechmodus: kein Textfeld');
+hasNot('schickt Ton an den Browser-Anbieter', 'ohne Sprechmodus: kein Hinweis auf Ton an den Browser-Anbieter');
+has('class="ans a-next" data-act="human"', 'ohne Sprechmodus: Knopf „Person anfordern"');
+// auch ein Ereignis von außen darf den Sprechmodus nicht auslösen
+type('data-field', 'freeText', 'Test');
+A.raw('mic'); A.raw('free-done');
+hasNot('So haben wir Sie verstanden:', 'ohne Sprechmodus: freie Angabe lässt sich nicht von außen auslösen');
+click('free-skip');
+has('Wie alt sind Sie?', 'nach „Noch etwas anderes" folgt das Alter');
 click('ans', 'age_u50');
 has('Haben Sie eine Allergie?', 'danach weiter mit den Sicherheitsfragen');
 click('ans', 'no'); click('confirm', 'yes');
@@ -424,8 +426,8 @@ has('Zurück zu den Fragen', 'Menü: zurück zu den Fragen');
 click('to-summary');
 has('Etwas anderes, Füße: Blasen, Verbrennung oder Wunden, Ich habe meine Gruppe verloren, Noch etwas anderes', 'weitere Anliegen als Hauptproblem');
 has('· Gruppe verloren', 'Anfrage wegen Gruppe in der Übergabe');
-has('Freie Angabe <span class="small">(maschinell übersetzt, ungeprüft)</span>', 'freie Angabe gekennzeichnet');
-has('Ich habe seit gestern starke Kopfschmerzen', 'freie Angabe in der Übergabe');
+has('Freie Angabe: nicht beschrieben, persönlich klären', 'ohne Sprechmodus: „Noch etwas anderes" steht unter „Noch zu klären"');
+hasNot('maschinell übersetzt, ungeprüft', 'ohne Sprechmodus: keine maschinelle Übersetzung in der Übergabe');
 has('Dolmetschung</dt><dd>keine', 'keine Dolmetschung angefordert');
 has('Geschlecht (Angabe der Person)</dt><dd>–', 'ohne Angabe zum Geschlecht');
 // aus der Übergabe zurück in die offene Selbstauskunft
@@ -476,7 +478,7 @@ if (femKey) {
   }
 } else if (STRICT) ok(false, 'Urdu ohne weibliche Formen (Schlüssel mit |f)');
 
-// Türkisch: Sprechmodus erlaubt; ohne Übersetzer im Browser bleibt der Originaltext
+// Türkisch: ohne Schalter auch hier kein Sprechmodus
 click('new-self');
 click('lang', 'tr');
 click('langconfirm', 'yes');
@@ -486,23 +488,72 @@ click('sym', 'sym_other');
 click('sym-done');
 click('sel', 'sym_other2');
 click('sel-done');
-has(escHtml(C.P.q_free.tr), 'Sprechmodus auf Türkisch');
-type('data-field', 'freeText', 'Dünden beri başım çok ağrıyor');
-A.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
-has(escHtml(C.P.free_heard.tr), 'Rückbestätigung auf Türkisch');
-click('freeok', 'no');
-has(escHtml(C.P.q_free.tr), 'nach „Nein" zurück zum Sprechmodus');
-has('Dünden beri başım çok ağrıyor', 'Text bleibt zum Korrigieren erhalten');
-A.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
-click('freeok', 'no');
-has('Automatisch angefordert: Die freie Angabe ließ sich nicht bestätigen.', 'nach zweitem „Nein" automatisch eine Person');
-click('resume');
+has(escHtml(C.P.free_no_speech.tr), 'Türkisch: ohne Schalter kein Sprechmodus');
+hasNot('data-act="mic"', 'Türkisch: ohne Schalter kein Mikrofon');
+click('free-skip');
 click('staffmenu');
 click('to-summary');
-has('keine Übersetzung in diesem Browser, nur Originaltext', 'Hinweis ohne Übersetzung');
-has('NICHT bestätigt, mit Dolmetscher klären', 'freie Angabe nicht bestätigt');
 has('Türkisch (⁨Türkçe⁩) · Entwurfsübersetzung, ungeprüft', 'Entwurf in der Übergabe');
 click('end'); click('dlg-yes');
+
+// ---------- 6b. Sprechmodus nur für Vorführungen mit gespielten Fällen (?speech=1) ----------
+{
+  const V = boot({ search: '?speech=1' });
+  const startOther = (code, sex) => {
+    V.click('new-self'); V.click('lang', code); V.click('langconfirm', 'yes'); V.click('consent', 'yes'); V.click('sex', sex);
+    V.click('sym', 'sym_other'); V.click('sym-done');
+    V.click('sel', 'sym_other2'); V.click('sel-done');
+  };
+  // Deutsch: Mikrofon, Textfeld, Rückbestätigung, Kennzeichnung in der Übergabe
+  startOther('de', 'skip');
+  V.has('Bitte sagen Sie in Ihren eigenen Worten, was los ist.', 'Sprechmodus mit Schalter bei „Noch etwas anderes"');
+  V.has('data-act="mic"', 'Sprechmodus: Mikrofon-Knopf');
+  V.has('schickt Ton an den Browser-Anbieter', 'Sprechmodus: Hinweis für das Personal, dass Ton an den Browser-Anbieter geht');
+  V.has('id="free-done" class="primary done" data-act="free-done" disabled', 'Sprechmodus: „Fertig" gesperrt ohne Text');
+  V.click('mic');
+  V.has('Das Mikrofon ist nicht verfügbar', 'Sprechmodus: Hinweis ohne Mikrofon (Testumgebung)');
+  V.type('data-field', 'freeText', 'Ich habe seit gestern starke Kopfschmerzen');
+  V.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
+  V.has('So haben wir Sie verstanden:', 'Sprechmodus: Rückbestätigung der freien Angabe');
+  V.has('Ich habe seit gestern starke Kopfschmerzen', 'Sprechmodus: freie Angabe wird angezeigt');
+  V.click('freeok', 'yes');
+  V.has('Wie alt sind Sie?', 'Sprechmodus: nach der freien Angabe folgt das Alter');
+  V.click('staffmenu');
+  V.click('to-summary');
+  V.has('Freie Angabe <span class="small">(maschinell übersetzt, ungeprüft)</span>', 'Sprechmodus: freie Angabe gekennzeichnet');
+  V.has('Ich habe seit gestern starke Kopfschmerzen', 'Sprechmodus: freie Angabe in der Übergabe');
+  V.click('end'); V.click('dlg-yes');
+  // Urdu: auch mit Schalter kein Sprechmodus, die Sprache ist dafür nicht vorgesehen
+  startOther('ur', 'f');
+  V.has(escHtml(C.P.free_no_speech.ur_f || C.P.free_no_speech.ur), 'Sprechmodus: für Urdu auch mit Schalter nicht');
+  V.hasNot('data-act="mic"', 'Sprechmodus: für Urdu kein Mikrofon');
+  V.click('free-skip');
+  V.click('staffmenu'); V.click('end'); V.click('dlg-yes');
+  // Türkisch: ohne Übersetzer im Browser bleibt der Originaltext
+  startOther('tr', 'm');
+  V.has(escHtml(C.P.q_free.tr), 'Sprechmodus auf Türkisch');
+  V.type('data-field', 'freeText', 'Dünden beri başım çok ağrıyor');
+  V.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
+  V.has(escHtml(C.P.free_heard.tr), 'Rückbestätigung auf Türkisch');
+  V.click('freeok', 'no');
+  V.has(escHtml(C.P.q_free.tr), 'nach „Nein" zurück zum Sprechmodus');
+  V.has('Dünden beri başım çok ağrıyor', 'Text bleibt zum Korrigieren erhalten');
+  V.raw('free-done');   // im Browser gibt die Eingabe den Knopf frei; die Attrappe zeichnet nicht neu
+  V.click('freeok', 'no');
+  V.has('Automatisch angefordert: Die freie Angabe ließ sich nicht bestätigen.', 'nach zweitem „Nein" automatisch eine Person');
+  V.click('resume');
+  V.click('staffmenu');
+  V.click('to-summary');
+  V.has('keine Übersetzung in diesem Browser, nur Originaltext', 'Hinweis ohne Übersetzung');
+  V.has('NICHT bestätigt, mit Dolmetscher klären', 'freie Angabe nicht bestätigt');
+  V.click('end'); V.click('dlg-yes');
+  // eigenes Handy: der Schalter wirkt dort nicht
+  const VO = boot({ search: '?self=1&speech=1' });
+  VO.click('lang', 'en'); VO.click('langconfirm', 'yes'); VO.click('consent', 'yes'); VO.click('sex', 'f');
+  VO.click('sym', 'sym_other'); VO.click('sym-done');
+  VO.click('sel', 'sym_other2'); VO.click('sel-done');
+  VO.hasNot('data-act="mic"', 'eigenes Handy: auch mit Schalter kein Mikrofon');
+}
 
 // ---------- 7. Frauenbereich und Ablehnung ----------
 click('toggle', 'women');

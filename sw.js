@@ -1,5 +1,5 @@
 /* Sila – Service Worker: hält alle Dateien für den Offline-Betrieb vor. */
-var CACHE = 'sila-v0.7.0';
+var CACHE = 'sila-v0.7.1';
 var FLAGS = ['gb', 'us', 'de', 'at', 'ch', 'pk', 'in', 'bd', 'id', 'tr', 'ir', 'ng', 'ne', 'sn', 'ml', 'fr'];
 var LANGS = ['ar', 'ur', 'id', 'tr', 'bn', 'fa', 'ha', 'fr'];
 var FILES = ['./', 'index.html', 'styles.css', 'content.js', 'app.js', 'vendor/qrcode.js', 'manifest.webmanifest', 'icon.svg']

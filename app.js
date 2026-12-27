@@ -21,6 +21,10 @@
   var params = new URLSearchParams(location.search);
   // Selbstauskunft auf dem eigenen Handy der Person (Aufruf über den QR-Code des Aushangs)
   var OWN = params.get('self') === '1';
+  // Sprechmodus (Mikrofon und freie Übersetzung hinter „Noch etwas anderes"): seit v0.7.1 abgeschaltet, weil die
+  // Spracherkennung des Browsers Ton an den Browser-Anbieter schickt und die Einwilligung „Es wird nichts
+  // aufgenommen" sonst nicht stimmt. Nur für Vorführungen mit gespielten Fällen: ?speech=1 an die Adresse hängen.
+  var SPEECH = !OWN && params.get('speech') === '1';
 
   // Nachschlagetabellen ohne geerbte Namen: Schlüssel können aus der Adresse oder aus einem
   // eingelesenen Code stammen, „constructor" oder „toString" dürfen nichts finden.
@@ -498,8 +502,8 @@
     q: function () {
       var qid = st.queue[st.qi];
       var q = C.Q[qid];
-      // Ohne Sprechmodus in dieser Sprache sagt die Seite das auch, statt zum Mikrofon aufzufordern
-      var text = q.type === 'free' && C.FREE_LANGS.indexOf(st.selLang) < 0 ? 'free_no_speech' : q.text;
+      // Ohne Sprechmodus sagt die Seite das auch, statt zum Mikrofon aufzufordern
+      var text = q.type === 'free' && !freeOn() ? 'free_no_speech' : q.text;
       var head = (q.icon ? '<div class="qicon">' + ic(q.icon, 'xl') + '</div>' : '') + qline(pspan(text));
       var body = '';
       if (q.type === 'yn') body = ynButtons('ans', true);
@@ -887,8 +891,10 @@
 
   // ---------- Freies Sprechen (Stufe 2 des Konzepts, hier als Demo) ----------
   var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Sprechmodus nur, wenn er für die Vorführung eingeschaltet ist und die Sprache dafür vorgesehen ist
+  function freeOn() { return SPEECH && C.FREE_LANGS.indexOf(st.selLang) >= 0; }
   function freeBody() {
-    if (C.FREE_LANGS.indexOf(st.selLang) < 0) {
+    if (!freeOn()) {
       return '<div class="answers">' +
         ansBtn('a-next', 'human', null, isF() ? 'woman' : 'person', P(isF() ? 'women_btn' : 'human_btn')) + '</div>' +
         '<div class="done-row">' + btn('secondary', 'free-skip', P('ok')) + '</div>';
@@ -1506,9 +1512,9 @@
       case 'sex': st.sex = v === 'f' || v === 'm' ? v : null; st.sexBy = st.sex ? 'person' : null; log('sex', st.sex); go('main'); break;
       case 'back': back(); break;
       case 'companion-staff': st.companion = v; log('companion', v); render(); break;
-      case 'mic': micToggle(); break;
-      case 'free-done': freeDone(); break;
-      case 'freeok': freeConfirm(v === 'yes'); break;
+      case 'mic': if (freeOn()) micToggle(); break;
+      case 'free-done': if (freeOn()) freeDone(); break;
+      case 'freeok': if (freeOn()) freeConfirm(v === 'yes'); break;
       case 'free-skip': snap(); st.answers[st.queue[st.qi]] = { skip: true }; log('free', 'skip'); next(); break;
       case 'sym': if (SYM[v]) { toggleIn(st.symptoms, v); render(); } break;
       case 'sym-done':

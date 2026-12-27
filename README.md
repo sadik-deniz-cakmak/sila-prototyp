@@ -1,14 +1,16 @@
-# Sila – MVP v0.6: Verständigung bei Hajj und Umrah
+# Sila – MVP v0.7: Verständigung bei Hajj und Umrah
 
-Stand 14.11.2026. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
+Stand 26.12.2026. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
+
+**Neu in v0.7.1 (26.12.2026):** Der Sprechmodus hinter „Noch etwas anderes“ ist abgeschaltet. Die Spracherkennung des Browsers schickt Ton an den Browser-Anbieter; das vertrug sich nicht mit dem Satz der Einwilligung „Es wird nichts aufgenommen“. Die Seite bittet jetzt in allen Sprachen, eine Person anzufordern, und die Übergabe nennt das Anliegen unter „Noch zu klären“. Es geht kein Ton und kein frei eingegebener Text mehr an eine Übersetzung. Zum Vorführen mit gespielten Fällen lässt sich der Sprechmodus mit `&speech=1` einschalten.
 
 **Neu in v0.7.0 (26.12.2026), nach der Durchsicht des Fragenkatalogs durch einen Arzt, der seit vielen Jahren Pilger begleitet:** Altersfrage in drei Stufen. Neue Kacheln „Kopfschmerzen" und „Magenprobleme". Zusätzliche Folgefragen bei Atemnot, Erbrechen oder Durchfall, Sturz oder Verletzung (Hergang, Beweglichkeit), Schwäche, Füßen, Augen, Ohren, Haut, Wasserlassen und Frauengesundheit. Bei den Vorerkrankungen die Auswahl „Eine andere Krankheit", nach „Medikamente: Ja" die Frage nach einer Liste. Fasten und letzte Mahlzeit werden weiter gefragt, aber nicht mehr rückbestätigt. **Hitzefall:** ein Knopf auf der Startseite führt nach der Sprachwahl direkt zu den Sätzen zum Handeln (kühler Ort, hinlegen und Beine hoch, Kleidung lockern, kühlen, langsam trinken), danach folgen wenige Ja-Nein-Fragen. Jeder Vorschlag wurde gegen das Triage-Werkzeug der WHO geprüft; nicht übernommen ist, was einer Einstufung durch die App nahekäme. 42 neue Sätze je Sprache, alle maschinelle Entwürfe, einmal blind rückübersetzt.
 
 **Neu in v0.6.0 (nur die Gestaltung, Ablauf und Inhalte wie in v0.5.0):** Aufbau wie auf iPhone und iPad mit großen Titeln, gruppierten Listen, Schaltern und Auswahlleisten. Ruhiger, warmer Grund ohne Farbverläufe, ein Akzent in dunklem Türkisgrün, Hauptknöpfe schwarz. Der Satz in der Sprache der Person steht in der Akzentfarbe und größer als der Satz für das Personal. Lautsprecher-Knöpfe sind 48 Pixel groß, die Hauptaktion der Person bleibt unten am Bildschirmrand stehen. Schrift ist die Systemschrift des Geräts: auf iPhone, iPad und Mac San Francisco, auf anderen Geräten Inter (falls vorhanden), Segoe UI oder Roboto; für Arabisch und Persisch außerhalb von Apple-Geräten IBM Plex Sans Arabic.
 
-**Farben:** Grün ist auf den Seiten der Person allein der Knopf für Ja, Rot allein der für Nein; beide tragen zusätzlich Haken und Kreuz. Lautsprecher und Hauptknöpfe sind schwarz. Die Schmerzskala läuft ohne Farbton von Weiß nach Dunkelgrau. Erfasste Antworten erscheinen beim Personal neutral dunkel, damit keine Farbe wie eine Wertung wirkt. Alle Textfarben erfüllen 4,5:1, Zeichen und Ränder von Bedienflächen 3:1 (WCAG). Ob die Farben und Zeichen von Pilgern so verstanden werden, ist nicht getestet.
+**Farben:** Grün ist auf den Seiten der Person allein der Knopf für Ja. Rot tragen der Knopf für Nein und das obere Ende der Schmerzskala. Ja und Nein tragen zusätzlich Haken und Kreuz. Lautsprecher und Hauptknöpfe sind schwarz. Die Schmerzskala läuft von hellem Creme bei 0 über Orange bis zu dunklem Rot bei 10; auf dem Tablet werden die Felder mit dem Wert höher. Erfasste Antworten erscheinen beim Personal neutral dunkel, damit keine Farbe wie eine Wertung wirkt. Alle Textfarben erfüllen 4,5:1, Zeichen und Ränder von Bedienflächen 3:1 (WCAG). Ob die Farben und Zeichen von Pilgern so verstanden werden, ist nicht getestet.
 
-> **Nur Demo.** Alle Sätze sind Entwürfe von Claude (KI) und klinisch nicht geprüft. Alle Übersetzungen sind ungeprüfte Entwürfe. Der Prototyp ist nicht für echte Patientinnen und Patienten bestimmt.
+> **Nur Demo.** Alle Sätze sind Entwürfe von Claude (KI) und klinisch nicht geprüft. Die Übersetzungen sind Entwürfe; nur die Urdu-Fassung hat ein Lektor durchgesehen (184 von 226 Sätzen). Der Prototyp ist nicht für echte Patientinnen und Patienten bestimmt.
 
 ## Eine Software, drei Wege, eine Übergabe
 
@@ -52,7 +54,7 @@ python -m http.server 8765 --bind 127.0.0.1
 | Pilgerthemen | Hitze (Sonne, Trinken, Krämpfe), Fasten, Husten und Halsschmerzen, Füße, verlorene Gruppe, aufgebrauchte Medikamente, Gruppe und Pilgerkarte |
 | Arabisch für das Personal | Bedienung und Übergabe auf Arabisch, Englisch oder Deutsch; Arabisch von rechts nach links |
 | Ablauf der Notaufnahme | Selbstauskunft, Vitalzeichen und Gespräch in einem Fall |
-| Sicherheit | Allergien, Medikamente, Vorerkrankungen, Schwangerschaft, Fasten und letzte Mahlzeit werden wiederholt und bestätigt. Nach zwei Ablehnungen steht „nicht bestätigt, mit Dolmetscher klären" in der Übergabe. Fehlende Pflichtwerte der Vitalzeichen werden angezeigt |
+| Sicherheit | Allergien, Medikamente, Vorerkrankungen und Schwangerschaft werden wiederholt und bestätigt; Fasten und letzte Mahlzeit werden gefragt, aber nicht wiederholt. Nach zwei Ablehnungen steht „nicht bestätigt, mit Dolmetscher klären" in der Übergabe. Fehlende Pflichtwerte der Vitalzeichen werden angezeigt |
 | Person anfordern | Knopf auf jeder Patientenseite; das Personal sieht die Sprache und kann eine Video-Dolmetschung rufen (hier nur simuliert) |
 | Eigenes Handy | Ein Aushang mit QR-Code startet die Selbstauskunft auf dem Handy der Person (`?self=1`). Das Ergebnis erscheint als QR-Code, den das Personal einliest |
 | Datum | auch nach dem Umm-al-Qura-Kalender |
@@ -60,7 +62,7 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## Die drei Grundsätze
 
-1. **Nur feste Sätze** im Triage-Teil, keine freie Maschinenübersetzung. Die Ausnahme ist der deutlich gekennzeichnete Sprechmodus hinter „Noch etwas anderes"; was dort entsteht, steht in der Übergabe als „maschinell übersetzt, ungeprüft".
+1. **Nur feste Sätze** im Triage-Teil, keine freie Maschinenübersetzung. Der Sprechmodus hinter „Noch etwas anderes" war die eine Ausnahme und ist seit v0.7.1 abgeschaltet. Wer ihn für eine Vorführung einschaltet, sieht das Ergebnis in der Übergabe als „maschinell übersetzt, ungeprüft".
 2. **Keine Diagnose und kein Triage-Vorschlag.** Sila bewertet keine Dringlichkeit und löst keinen Alarm nach Symptomen aus. Vitalzeichen haben keine Schwellen und keine Farben, und erfasste Antworten erscheinen beim Personal neutral, nicht grün oder rot. Automatisch ruft Sila das Personal nur in zwei Fällen, die keine Symptome sind: Die Person hat ihre Gruppe verloren, oder eine freie Angabe ließ sich nicht bestätigen. Die Triage-Kategorie vergibt das Personal nach dem System der Klinik.
 3. **Daten bleiben auf dem Gerät.** Ein Dolmetscherpool ist nicht Teil dieses Bausteins.
 
@@ -68,12 +70,12 @@ python -m http.server 8765 --bind 127.0.0.1
 
 - Falldaten liegen nur im Arbeitsspeicher. „Fall beenden" löscht sie, ebenso ein Neuladen der Seite.
 - Im Browser-Speicher stehen nur drei Einstellungen (Sprache des Personals, Frauenbereich, Vorlesen) und **anonyme Zähler**: Zahl der Fälle je Sprache und Betriebsart und Zahl der Anfragen nach einem Menschen. Keine Antworten, keine Namen. Die Startseite zeigt die Zähler und setzt sie auf Wunsch zurück.
-- Auf dem eigenen Handy der Person wird nichts gespeichert, und es gibt dort keinen Sprechmodus. Wer „Noch etwas anderes" wählt, bekommt in der Übergabe den Vermerk „persönlich klären".
-- Beim Seitenwechsel schaltet die App Mikrofon und Vorlesen ab. Bei laufendem Fall fragt der Browser nach, bevor die Seite neu geladen oder geschlossen wird.
+- Auf dem eigenen Handy der Person wird nichts gespeichert. Wer „Noch etwas anderes" wählt, bekommt in der Übergabe den Vermerk „persönlich klären"; das gilt am Tablet ebenso.
+- Beim Seitenwechsel schaltet die App das Vorlesen ab (und das Mikrofon, falls der Sprechmodus für eine Vorführung eingeschaltet ist). Bei laufendem Fall fragt der Browser nach, bevor die Seite neu geladen oder geschlossen wird.
 - QR-Code und Testprotokoll enthalten keine Namen und keine Audiodaten. Das Testprotokoll entsteht nur auf Knopfdruck.
 - Die App lädt nichts aus dem Internet nach. Schrift, Flaggen und QR-Bibliothek liegen im Ordner.
 - Der Inhalt eines eingelesenen QR-Codes gilt als fremd: Die App übernimmt nur bekannte Felder und zeigt Texte maskiert an.
-- **Ausnahme Sprechmodus:** Die Spracherkennung des Browsers schickt Ton an den Browser-Anbieter. Deshalb nur mit gespielten Fällen verwenden.
+- **Kein Mikrofon:** Die App nimmt nichts auf und fragt nicht nach dem Mikrofon. Der Sprechmodus ist seit v0.7.1 abgeschaltet, weil die Spracherkennung des Browsers Ton an den Browser-Anbieter schickt. Mit `&speech=1` lässt er sich für Vorführungen einschalten: nur mit gespielten Fällen, nie mit echten Personen. Auf dem eigenen Handy der Person wirkt der Schalter nicht.
 
 ## Sprachen
 
@@ -100,7 +102,7 @@ node tools/flowtest.js --strict   zusätzlich: alle Sprachen vollständig, Arabi
 node tools/check_lang.js          Sprachdateien gegen die Quelltexte prüfen
 ```
 
-Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 26.12.2026, Version 0.7.0: 4365 Prüfungen, 0 Fehler; mit `--strict` 6636 Prüfungen, 0 Fehler. Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
+Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, „Noch etwas anderes" ohne und mit Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 26.12.2026, Version 0.7.1: 4430 Prüfungen, 0 Fehler; mit `--strict` 6701 Prüfungen, 0 Fehler. Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
 
 Zusätzlich geprüft: Darstellung mit Chrome auf Tablet- und Handybreite, auf Deutsch und Arabisch; ein unabhängiges Review des Codes mit 20 Funden. Behoben sind daraus unter anderem eine Schleife nach „Person anfordern", eine Sicherheitsantwort im Gespräch, die verloren gehen konnte, eine Übergabe, die nicht zeigte, was nicht gefragt wurde, ein Mikrofon, das beim Seitenwechsel weiterlief, und Lücken beim Prüfen eingelesener Codes. Offen gebliebene Funde stehen unter „Grenzen".
 
@@ -116,7 +118,7 @@ An die Adresse anhängen. `&staff=ar|en|de` wählt die Sprache des Personals, `&
 | `?demo=main`, `?demo=more` | Leitsymptome, zweite Bildtafel |
 | `?demo=heat`, `?demo=body`, `?demo=pain` | Hitzefrage, Körperkarte, Schmerzskala |
 | `?demo=confirm` | Rückbestätigung einer Sicherheitsantwort |
-| `?demo=free` | Sprechmodus auf Türkisch |
+| `?demo=free` | „Noch etwas anderes" auf Türkisch; mit `&speech=1` der Sprechmodus (nur gespielte Fälle) |
 | `?demo=human` | „Person anfordern" mit simulierter Video-Dolmetschung |
 | `?demo=end`, `?demo=vitals`, `?demo=menu` | Abschluss, Vitalzeichen, Menü für das Personal |
 | `?demo=talk`, `?demo=tshow`, `?demo=field` | Gespräch, Zeige-Ansicht, Helfer im Feld |
@@ -133,9 +135,9 @@ An die Adresse anhängen. `&staff=ar|en|de` wählt die Sprache des Personals, `&
 4. **Einlesen per Kamera** geht nur, wo der Browser QR-Codes erkennt (Chrome auf Android). Sonst den Inhalt einfügen oder den Beispielcode laden. Auf dem eigenen Handy geht der Ergebnis-Code verloren, wenn der Browser die Seite im Hintergrund verwirft.
 5. **Kein Schutz des Personal-Bereichs:** Der Knopf „Personal" steht auf jeder Patientenseite. Für einen Pilot braucht es eine Sperre (langes Drücken oder Code) und den Kiosk-Modus des Geräts.
 6. **Übergabe:** „Beginn" und „Schmerzwert" werden bei mehreren Beschwerden nur einmal gefragt und lassen sich keiner einzelnen Beschwerde zuordnen. Der Satz zum Antworten im Gespräch nennt den „grünen oder roten Knopf"; für Menschen mit Rot-Grün-Schwäche tragen die Knöpfe zusätzlich Haken und Kreuz.
-7. **Vorlesen:** Ob das Gerät eine Stimme für die gewählte Sprache hat, prüft die App noch nicht; ohne Stimme bleibt der Lautsprecher stumm.
+7. **Vorlesen:** Ohne Stimme für die gewählte Sprache bleibt der Lautsprecher stumm. Die Startseite zeigt, für welche Sprachen das Gerät eine Stimme hat.
 8. **Schrift:** Urdu erscheint ohne Nastaliq-Schrift, wenn das Gerät keine hat.
-9. **Spracherkennung:** Messung auf dem Zieltablet steht aus; erst danach fällt die Entscheidung zwischen Browser und Android-Hülle.
+9. **Freies Sprechen:** abgeschaltet. Vor einem Einsatz müsste die Spracherkennung auf dem Gerät laufen, ohne Ton nach außen, und der Satz der Einwilligung dazu passen. Die Messung auf dem Zieltablet steht aus; erst danach fällt die Entscheidung zwischen Browser und Android-Hülle. Der Hinweis auf der Seite lautet noch „Sprechen gibt es für Ihre Sprache noch nicht" und nennt den Knopf „Person anfordern", auch wenn er bei Frauen „Eine Frau anfordern" heißt.
 10. **Anbindung:** keine Verbindung zu Patientenakte oder Dolmetscherpool. Die Video-Dolmetschung ist simuliert.
 11. **Gerätebetrieb:** Kiosk-Modus, Thermodrucker, externer Lautsprecher, dauerhafter Offline-Speicher auf dem Zieltablet.
 

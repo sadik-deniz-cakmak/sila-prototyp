@@ -893,6 +893,7 @@ window.SILA = (function () {
 
   // Freies Sprechen nur, wo die Spracherkennung laut Plan voraussichtlich trägt (Gruppe 1)
   // und für die Demo-Sprachen; Urdu und Persisch erst nach Messung, Bengali und Hausa nicht.
+  // Seit v0.7.1 ist der Sprechmodus abgeschaltet und nur mit ?speech=1 für Vorführungen einschaltbar (siehe app.js).
   var FREE_LANGS = ['ar', 'tr', 'id', 'fr', 'en', 'de'];
 
   // Entwurfsübersetzungen (lang/<code>.js) einmischen und die Sprachen als Entwurf markieren.
@@ -915,6 +916,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.7.0'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.7.1'
   };
 })();
