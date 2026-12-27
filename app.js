@@ -25,6 +25,9 @@
   // Spracherkennung des Browsers Ton an den Browser-Anbieter schickt und die Einwilligung „Es wird nichts
   // aufgenommen" sonst nicht stimmt. Nur für Vorführungen mit gespielten Fällen: ?speech=1 an die Adresse hängen.
   var SPEECH = !OWN && params.get('speech') === '1';
+  // Sprache des Personals aus der Adresse (?staff=ar|en|de): gilt seit v0.7.2 für den ganzen Besuch, auch für jeden
+  // neuen Fall, nicht nur für die erste Seite. Wählt das Personal auf der Startseite selbst eine Sprache, gilt diese.
+  var staffParam = params.get('staff');
 
   // Nachschlagetabellen ohne geerbte Namen: Schlüssel können aus der Adresse oder aus einem
   // eingelesenen Code stammen, „constructor" oder „toString" dürfen nichts finden.
@@ -94,7 +97,7 @@
   var persistState = 'na';
 
   function blank() {
-    var sl = OWN ? 'en' : pref('staffLang', 'de');
+    var sl = OWN ? 'en' : (staffParam && SL[staffParam] ? staffParam : pref('staffLang', 'de'));
     return {
       screen: 'home',
       staffLang: SL[sl] ? sl : 'de',
@@ -1500,7 +1503,7 @@
       case 'new-heat': startCase('talk'); st.talk.cat = 'heat'; go('tlang'); break;
       case 'new-field': startCase('field'); st.talk.profile = 'field'; go('tlang'); break;
       case 'sample': sampleCase(); go('summary'); break;
-      case 'staffLang': if (SL[v]) { st.staffLang = v; setPref('staffLang', v); render(); } break;
+      case 'staffLang': if (SL[v]) { staffParam = null; st.staffLang = v; setPref('staffLang', v); render(); } break;
       case 'toggle': if (v === 'women' || v === 'tts') { st[v] = !st[v]; setPref(v, st[v] ? '1' : '0'); render(); } break;
       case 'stats-reset': setPref('stats', ''); render(); break;
       case 'go': if (VIEWS[v]) go(v); break;

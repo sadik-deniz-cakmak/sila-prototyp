@@ -555,6 +555,52 @@ click('end'); click('dlg-yes');
   VO.hasNot('data-act="mic"', 'eigenes Handy: auch mit Schalter kein Mikrofon');
 }
 
+// ---------- 6c. Sprache des Personals aus der Adresse gilt für den ganzen Besuch (seit v0.7.2) ----------
+{
+  // Link aus den Anfragen: Startseite auf Englisch, und Englisch bleibt nach dem Start eines Falls und nach dem Fallende
+  const E = boot({ search: '?demo=home&staff=en' });
+  E.has(escHtml(C.S.home_title.en), 'Link mit staff=en: Startseite auf Englisch');
+  E.click('new-self');
+  E.click('lang', 'ur'); E.click('langconfirm', 'yes');
+  E.hasNot('Entwurfsübersetzung von Claude', 'Link mit staff=en: Hinweis unten nach dem Start nicht auf Deutsch');
+  E.click('consent', 'yes'); E.click('sex', 'm');
+  E.click('staffmenu');
+  E.has(escHtml(C.S.staff_menu.en), 'Link mit staff=en: Menü für das Personal auf Englisch');
+  E.hasNot(escHtml(C.S.staff_menu.de), 'Link mit staff=en: Menü nicht auf Deutsch');
+  E.click('to-summary');
+  E.has(escHtml(C.S.summary_title.en), 'Link mit staff=en: Übergabe auf Englisch');
+  E.click('end'); E.click('dlg-yes');
+  E.has(escHtml(C.S.home_title.en), 'Link mit staff=en: nach dem Fallende weiter Englisch');
+  E.click('new-talk');
+  E.has(escHtml(C.S.tlang_title.en), 'Link mit staff=en: zweiter Fall weiter Englisch');
+  ok(!('sila.staffLang' in E.store), 'Link mit staff=en: die Einstellung des Geräts wird nicht überschrieben');
+  // ohne Schauseite, auf Arabisch
+  const R = boot({ search: '?staff=ar' });
+  R.has(escHtml(C.S.home_title.ar), 'staff=ar ohne demo: Startseite auf Arabisch');
+  R.click('new-self');
+  R.click('lang', 'id'); R.click('langconfirm', 'yes'); R.click('consent', 'yes'); R.click('sex', 'f');
+  R.click('staffmenu');
+  R.has(escHtml(C.S.staff_menu.ar), 'staff=ar: Menü nach dem Start auf Arabisch');
+  // Die eigene Wahl auf der Startseite geht vor, auch gegenüber dem Link
+  const W = boot({ search: '?staff=en' });
+  W.click('staffLang', 'de');
+  W.has(escHtml(C.S.home_title.de), 'eigene Wahl: Startseite auf Deutsch trotz staff=en');
+  W.click('new-talk');
+  W.has(escHtml(C.S.tlang_title.de), 'eigene Wahl gilt auch im nächsten Fall');
+  ok(W.store['sila.staffLang'] === 'de', 'eigene Wahl wird als Einstellung des Geräts gespeichert');
+  // Link schlägt die gespeicherte Einstellung für diesen Besuch, ändert sie aber nicht
+  const G = boot({ search: '?staff=en', store: { 'sila.staffLang': 'de' } });
+  G.has(escHtml(C.S.home_title.en), 'Link geht für diesen Besuch vor der gespeicherten Einstellung');
+  ok(G.store['sila.staffLang'] === 'de', 'gespeicherte Einstellung bleibt unverändert');
+  // unbekannte Angabe: wie ohne Angabe
+  const X = boot({ search: '?staff=xx' });
+  X.has(escHtml(C.S.home_title.de), 'unbekannte Sprache in der Adresse: wie ohne Angabe');
+  X.click('new-self');
+  X.click('lang', 'tr'); X.click('langconfirm', 'yes'); X.click('consent', 'yes'); X.click('sex', 'm');
+  X.click('staffmenu');
+  X.has(escHtml(C.S.staff_menu.de), 'unbekannte Sprache in der Adresse: Menü wie ohne Angabe');
+}
+
 // ---------- 7. Frauenbereich und Ablehnung ----------
 click('toggle', 'women');
 click('new-self');
