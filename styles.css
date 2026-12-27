@@ -338,7 +338,13 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
    Höhe (13 Kacheln passen auf ein Tablet) und lässt Platz für ein größeres Bild. Sprachkacheln haben kein Bild
    und behalten den Abstand, damit ein langer Name nicht unter den Lautsprecher läuft. */
 .saywrap > .tile.sym, .saywrap > .tile.opt { padding-top: 16px; padding-bottom: 12px; gap: 8px; min-height: 140px; }
-.saywrap > .tile.sym + .say, .saywrap > .tile.opt + .say { width: 44px; height: 44px; top: 6px; inset-inline-end: 6px; }
+/* 46 Pixel: größer berührt der Kreis am Handy das Bild der Kachel (Kachelbreite etwa 174 Pixel, Bild 76 Pixel). */
+.saywrap > .tile.sym + .say, .saywrap > .tile.opt + .say { width: 46px; height: 46px; top: 4px; inset-inline-end: 4px; }
+/* Der Lautsprecher in einer weißen Kachel braucht einen sichtbaren Rand: Seine Fläche hebt sich sonst kaum ab (1,11:1). */
+.saywrap > .tile + .say { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.saywrap > .tile + .say.playing { box-shadow: none; }
+/* „Alles vorlesen“: Die Kachel, die gerade vorgelesen wird, trägt einen Rahmen in der Akzentfarbe. */
+.tile.reading, .ans.reading { outline: 4px solid var(--accent); outline-offset: 2px; }
 .tile.sym .ticon, .tile.opt .ticon { width: 76px; height: 76px; }
 .tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 40px; height: 40px; }
 /* Bildkacheln: Das Bild sitzt in jeder Kachel auf derselben Höhe, egal ob die Beschriftung ein-, zwei- oder dreizeilig ist */
@@ -618,6 +624,8 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .tool-staff { padding: 6px 10px; }
   .poster-line { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .qicon .ic { width: 88px; height: 88px; padding: 18px; }
+  /* Auswahlseiten: Die Kacheln tragen eigene Bilder, das Themenbild weicht, damit eine Reihe Antworten mehr auf den Bildschirm passt. */
+  .qicon.opt-page { display: none; }
   .card { padding: 18px 16px; }
   .kv { grid-template-columns: 1fr; gap: 2px; }
   /* Übergabe am Handy: kurze Werte stehen am Ende derselben Zeile, lange rutschen darunter. Das halbiert die Länge. */

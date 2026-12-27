@@ -498,7 +498,8 @@
       return {
         patient: true, back: true,
         html: qline(pspan('q_main')) + '<div class="grid syms">' + tiles + '</div>' + doneBtn('sym-done', st.symptoms.length > 0),
-        speak: tp('q_main')
+        speak: tp('q_main'),
+        readAll: C.SYMPTOMS.map(function (s) { return { text: tp(s.id), lang: st.pLang, mark: s.id }; })
       };
     },
 
@@ -507,16 +508,23 @@
       var q = C.Q[qid];
       // Ohne Sprechmodus sagt die Seite das auch, statt zum Mikrofon aufzufordern
       var text = q.type === 'free' && !freeOn() ? 'free_no_speech' : q.text;
-      var head = (q.icon ? '<div class="qicon">' + ic(q.icon, 'xl') + '</div>' : '') + qline(pspan(text));
+      // Auswahlseiten haben Kacheln mit eigenen Bildern: Dort darf das Themenbild am Handy weichen (styles.css, .qicon.opt-page)
+      var tiles = q.type === 'single' || q.type === 'multi' || q.type === 'board';
+      var opts = !tiles ? [] : (q.type === 'single' && q.options.indexOf('unknown') >= 0 ? q.options : q.options.concat(['unknown']));
+      var head = (q.icon ? '<div class="qicon' + (tiles ? ' opt-page' : '') + '">' + ic(q.icon, 'xl') + '</div>' : '') + qline(pspan(text));
       var body = '';
       if (q.type === 'yn') body = ynButtons('ans', true);
-      else if (q.type === 'single') body = optButtons(q.options.indexOf('unknown') >= 0 ? q.options : q.options.concat(['unknown']), 'ans', false);
-      else if (q.type === 'multi' || q.type === 'board') body = optButtons(q.options.concat(['unknown']), 'sel', true) + doneBtn('sel-done', st.sel.length > 0);
+      else if (q.type === 'single') body = optButtons(opts, 'ans', false);
+      else if (q.type === 'multi' || q.type === 'board') body = optButtons(opts, 'sel', true) + doneBtn('sel-done', st.sel.length > 0);
       else if (q.type === 'scale') body = scale('ans') + '<div class="answers">' + ansBtn('a-unknown', 'ans', 'unknown', 'unknown', P('unknown')) + '</div>';
       else if (q.type === 'body') body = bodyMap() + doneBtn('sel-done', st.sel.length > 0);
       else if (q.type === 'info') body = '<div class="done-row">' + btn('primary done', 'info-ok', P('ok'), 'yes') + '</div>';
       else if (q.type === 'free') body = freeBody();
-      return { patient: true, back: true, progress: st.qi / st.queue.length, html: head + body, speak: tp(text) };
+      // readAll: Der Lautsprecher der Frage liest danach jede Antwort der Reihe nach vor (nur feste Sätze)
+      return {
+        patient: true, back: true, progress: st.qi / st.queue.length, html: head + body, speak: tp(text),
+        readAll: opts.map(function (o) { return { text: tp(o), lang: st.pLang, mark: o }; })
+      };
     },
 
     confirm: function () {
@@ -1504,13 +1512,47 @@
       window.speechSynthesis.speak(u);
     } catch (e) { markPlaying(el, false); }
   }
+  // „Alles vorlesen": mehrere Stücke nacheinander. mark nennt die Kachel (data-val), die währenddessen hervorgehoben ist.
+  // Stücke in einer Sprache ohne Stimme entfallen; bleibt nichts übrig, zeigt der Knopf kurz „stumm".
+  function speakQueue(parts, el) {
+    if (!('speechSynthesis' in window)) return;
+    parts = parts.filter(function (p) { return p.text && hasVoice(p.lang) !== false; });
+    if (!parts.length) { markMute(el); return; }
+    try {
+      window.speechSynthesis.cancel();
+      markPlaying(el, true);
+      parts.forEach(function (p, i) {
+        var u = new SpeechSynthesisUtterance(p.text);
+        u.lang = LANG[p.lang].bcp;
+        u.onstart = function () { markReading(p.mark, true); };
+        u.onend = u.onerror = function () { markReading(p.mark, false); if (i === parts.length - 1) markPlaying(el, false); };
+        window.speechSynthesis.speak(u);
+      });
+    } catch (e) { markPlaying(el, false); }
+  }
+  function markReading(val, on) {
+    if (!app.querySelectorAll) return;
+    var old = app.querySelectorAll('.reading');
+    for (var i = 0; i < old.length; i++) old[i].classList.remove('reading');
+    if (!on || !val) return;
+    var b = app.querySelector('button.tile[data-val="' + val + '"], button.ans[data-val="' + val + '"]');
+    if (b && b.classList) b.classList.add('reading');
+  }
+  // Die Seite vorlesen: die Frage und, wo die Seite Antwortkacheln hat, danach jede Antwort der Reihe nach
+  function speakScreen(el) {
+    if (current.readAll && current.readAll.length) speakQueue([{ text: current.speak, lang: st.pLang }].concat(current.readAll), el);
+    else speak(current.speak, st.pLang, el);
+  }
   function say(val, el) {
     if (!val) return;
     log('say', val);
-    if (val === '@screen') { speak(current.speak, st.pLang, el); return; }
+    if (val === '@screen') { speakScreen(el); return; }
     if (val.indexOf('lang:') === 0) {
       var L = LANG[val.slice(5)];
-      if (L && !playRecorded('lang_name', L.code, el)) speak(L.name, L.code, el);
+      // Der Lautsprecher einer Sprachkachel sagt den Namen der Sprache und danach, in dieser Sprache, was zu tun ist
+      if (L && !playRecorded('lang_name', L.code, el)) {
+        speakQueue([{ text: L.name, lang: L.code, mark: L.code }].concat(L.has ? [{ text: look(C.P, 'lang_pick', L.code), lang: L.code, mark: L.code }] : []), el);
+      }
       return;
     }
     if (!playRecorded(val, st.pLang, el)) speak(tp(val), st.pLang, el);
@@ -1585,7 +1627,7 @@
     shownAt = Date.now();
     window.scrollTo(0, 0);
     // automatisches Vorlesen nur beim Seitenwechsel, nicht bei jedem Antippen
-    if (current.patient && st.tts && current.speak && screen !== 'tshow') speak(current.speak, st.pLang);
+    if (current.patient && st.tts && current.speak && screen !== 'tshow') speakScreen(null);
   }
 
   // ---------- Bedienung ----------

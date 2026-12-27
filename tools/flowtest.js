@@ -27,7 +27,7 @@ const LANG_FILES = fs.readdirSync(path.join(root, 'lang')).filter(f => /^[a-z]{2
 function boot(opts) {
   opts = opts || {};
   const ctx = { scanText: '', store: opts.store || {}, session: opts.session || {} };
-  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => ({ lang: l })), cancel() {}, speak() { ctx.spoken = (ctx.spoken || 0) + 1; } };
+  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => ({ lang: l })), cancel() {}, speak(u) { ctx.spoken = (ctx.spoken || 0) + 1; (ctx.said = ctx.said || []).push(u && u.text); } };
   const appEl = {
     innerHTML: '', listeners: {},
     addEventListener(t, f) { this.listeners[t] = f; },
@@ -867,6 +867,63 @@ click('end'); click('dlg-yes');
   ok(/<p class="sum-who">Mann · Deutsch/.test(H.html()), 'Alter unbekannt: Kopf nennt nur Geschlecht und Sprache');
   H.has(C.S[C.Q.age.label].de + '</dt><dd>' + C.P.unknown.de, 'Alter unbekannt: bleibt als Zeile bei den Antworten');
   H.click('end'); H.click('dlg-yes');
+}
+
+// ---------- 6h. „Alles vorlesen“: Der Lautsprecher der Frage liest auch die Antworten der Reihe nach (seit v0.9.0) ----------
+{
+  const R = boot({ voices: C.LANGS.map(l => l.bcp) });
+  R.click('new-self'); R.click('lang', 'de'); R.click('langconfirm', 'yes'); R.click('consent', 'yes'); R.click('sex', 'm');
+  // Beschwerdetafel: Frage, dann alle Kacheln
+  R.said = [];
+  R.click('say', '@screen');
+  ok(R.said.length === 1 + C.SYMPTOMS.length, 'Alles vorlesen auf der Beschwerdetafel: Frage und ' + C.SYMPTOMS.length + ' Kacheln (' + R.said.length + ' Stücke)');
+  ok(R.said[0] === C.P.q_main.de && R.said[1] === C.P[C.SYMPTOMS[0].id].de && R.said[R.said.length - 1] === C.P[C.SYMPTOMS[C.SYMPTOMS.length - 1].id].de, 'Alles vorlesen: Reihenfolge wie auf der Seite');
+  // eine einzelne Kachel liest weiter nur sich selbst
+  R.said = [];
+  R.click('say', C.SYMPTOMS[2].id);
+  ok(R.said.length === 1 && R.said[0] === C.P[C.SYMPTOMS[2].id].de, 'Lautsprecher einer Kachel liest nur diese Kachel');
+  // Ja-Nein-Frage: nur die Frage
+  R.click('sym', 'sym_cough'); R.click('sym-done');
+  let n = 0;
+  while (!R.html().includes('data-act="ans" data-val="yes"') && n++ < 10) { const m = R.html().match(/data-act="ans" data-val="([^"]+)"/); R.click('ans', m[1]); }
+  R.said = [];
+  R.click('say', '@screen');
+  ok(R.said.length === 1, 'Ja-Nein-Frage: Der Lautsprecher liest nur die Frage');
+  R.hasNot('class="qicon opt-page"', 'Ja-Nein-Frage: Themenbild bleibt auch am Handy');
+  // Auswahlfrage (Vorerkrankungen): Frage, alle Antworten und „Weiß nicht“
+  n = 0;
+  const cond = escHtml(C.P[C.Q.cond.text].de);
+  while (!R.html().includes(cond) && n++ < 40) {
+    const h = R.html();
+    let m;
+    if (h.includes('data-act="confirm" data-val="yes"')) R.click('confirm', 'yes');
+    else if (h.includes('data-act="ans" data-val="no"')) R.click('ans', 'no');
+    else if ((m = h.match(/data-act="ans" data-val="([^"]+)"/))) R.click('ans', m[1]);
+    else break;
+  }
+  R.has(cond, 'Auswahlfrage erreicht');
+  R.has('class="qicon opt-page"', 'Auswahlfrage: Themenbild darf am Handy weichen');
+  R.said = [];
+  R.click('say', '@screen');
+  ok(R.said.length === 1 + C.Q.cond.options.length + 1, 'Alles vorlesen bei den Vorerkrankungen: Frage, ' + C.Q.cond.options.length + ' Antworten und „Weiß nicht“ (' + R.said.length + ' Stücke)');
+  ok(R.said[R.said.length - 1] === C.P.unknown.de, 'Alles vorlesen: „Weiß nicht“ kommt zuletzt');
+  R.click('staffmenu'); R.click('end'); R.click('dlg-yes');
+  // Sprachkachel: Name der Sprache und danach die Aufforderung in dieser Sprache
+  R.click('new-self');
+  R.said = [];
+  R.click('say', 'lang:ur');
+  ok(R.said.length === 2 && R.said[0] === C.LANGS.find(l => l.code === 'ur').name && R.said[1] === C.P.lang_pick.ur, 'Sprachkachel: sagt den Namen und „Bitte tippen Sie auf Ihre Sprache“ auf Urdu');
+  // fehlt die Stimme für die Sprache der Person, bleibt alles still
+  const Q = boot({ voices: ['de-DE'] });
+  Q.click('new-self'); Q.click('lang', 'ur'); Q.click('langconfirm', 'yes'); Q.click('consent', 'yes'); Q.click('sex', 'm');
+  Q.click('say', '@screen');
+  ok(!Q.spoken, 'Alles vorlesen ohne Stimme für die Sprache: nichts geht an die Sprachausgabe');
+  // automatisches Vorlesen nutzt denselben Weg
+  const T2 = boot({ voices: C.LANGS.map(l => l.bcp), store: { 'sila.tts': '1' } });
+  T2.click('new-self'); T2.click('lang', 'de'); T2.click('langconfirm', 'yes'); T2.click('consent', 'yes');
+  T2.said = [];
+  T2.click('sex', 'm');
+  ok(T2.said.length === 1 + C.SYMPTOMS.length, 'automatisches Vorlesen liest auf der Beschwerdetafel auch die Kacheln');
 }
 
 // ---------- 7. Frauenbereich und Ablehnung ----------
