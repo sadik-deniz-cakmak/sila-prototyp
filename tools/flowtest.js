@@ -909,10 +909,13 @@ C.TALK.clinic.forEach(c => has(`data-act="tcat" data-val="${c.id}"`, `Gespräch:
 has('Guten Tag. Ich bin hier, um Ihnen zu helfen.', 'Gespräch: Satz in der Sprache des Personals');
 has(escHtml(C.P.t_hello.ur || C.P.t_hello.en), 'Gespräch: Satz in der Sprache der Person');
 has('Diagnose, Einwilligung und schlechte Nachrichten: immer mit Dolmetscher.', 'Gespräch: Regel sichtbar');
+// Diese Testumgebung hat keine Stimme: Abspielen bleibt stumm und wird deshalb nicht als „gesagt" vermerkt (seit v0.8.1)
 click('tplay', 't_hello');
-has('✓ gesagt', 'abgespielter Satz wird vermerkt');
-click('tplay', 't_hello');
-ok((html().match(/✓ gesagt/g) || []).length === 1, 'zweites Abspielen erzeugt keinen zweiten Eintrag');
+hasNot('✓ gesagt', 'ohne Stimme: stummes Abspielen wird nicht als gesagt vermerkt');
+click('tshow', 't_hello'); click('tshow-back');
+has('✓ gesagt', 'der Person gezeigter Satz wird vermerkt');
+click('tshow', 't_hello'); click('tshow-back');
+ok((html().match(/✓ gesagt/g) || []).length === 1, 'zweites Zeigen erzeugt keinen zweiten Eintrag');
 click('tcat', 'complaint');
 has('Haben Sie Schmerzen?', 'Kategorie Beschwerden');
 click('tans', 't_pain_q|yes');
@@ -978,7 +981,7 @@ click('tsex', 'f');
 has('data-act="tcat" data-val="women"', 'Frau: Kategorie Frauen');
 click('tcat', 'heat');
 has('Ich kühle Sie jetzt mit Wasser.', 'Kategorie Hitze');
-click('tplay', 't_cool');
+click('tshow', 't_cool'); click('tshow-back');
 click('human-staff');
 has('Video-Dolmetscherin für Urdu (⁨اردو⁩) rufen (simuliert)', 'Dolmetscher aus dem Gespräch rufen');
 click('resume');
@@ -997,7 +1000,7 @@ has('<li>Es fehlen Pflichtwerte: Puls (pro Minute), Blutdruck systolisch (mmHg),
 has('Wo ist es? Tippen Sie im Bild auf die Stelle am Körper.</dt><dd>Kopf, Brust', 'Übergabe: Körperstellen');
 has('Haben Sie eine Allergie?</dt><dd>Ja <span class="okmark">', 'Übergabe: bestätigte Sicherheitsantwort aus dem Gespräch');
 has('Nehmen Sie jeden Tag Medikamente?</dt><dd>Ja <span class="warnmark">', 'Übergabe: nicht bestätigte Antwort aus dem Gespräch');
-has('Abgespielte Sätze</dt><dd>Guten Tag. Ich bin hier, um Ihnen zu helfen. · Ich kühle Sie jetzt mit Wasser.', 'Übergabe: abgespielte Sätze');
+has('Abgespielte oder gezeigte Sätze</dt><dd>Guten Tag. Ich bin hier, um Ihnen zu helfen. · Ich kühle Sie jetzt mit Wasser.', 'Übergabe: abgespielte oder gezeigte Sätze');
 hasNot('<h2>Antworten</h2>', 'Übergabe ohne Selbstauskunft: kein leerer Abschnitt');
 qr = qrData(html());
 if (qr.data) {
@@ -1346,11 +1349,13 @@ if (STRICT) {
   V.has('ohne Ton', 'Stimmen: Gespräch auf Urdu zeigt „ohne Ton"');
   V.click('tplay', 't_hello');
   ok(!V.spoken, 'Stimmen: ohne Stimme wird nichts an die Sprachausgabe gegeben');
+  V.hasNot('✓ gesagt', 'Stimmen: ohne Stimme wird der Satz nicht als gesagt vermerkt');
   const W = boot({ voices: ['de-DE', 'en-US', 'fr-FR', 'id-ID'] });
   W.click('new-talk'); W.click('lang', 'de');
   W.hasNot('ohne Ton', 'Stimmen: Gespräch auf Deutsch ohne Hinweis');
   W.click('tplay', 't_hello');
   ok(W.spoken === 1, 'Stimmen: mit Stimme wird vorgelesen');
+  W.has('✓ gesagt', 'Stimmen: mit Stimme wird der Satz als gesagt vermerkt');
   // Hinweis für das Personal auf den Seiten der Person
   const X = boot({ voices: ['de-DE'] });
   X.click('new-self'); X.click('lang', 'ur');
@@ -1367,6 +1372,22 @@ if (STRICT) {
   Z.hasNot('ohne Ton', 'Stimmen: unbekannt ist kein „ohne Ton"');
   Z.click('tplay', 't_hello');
   ok(Z.spoken === 1, 'Stimmen: bei unbekannter Lage wird das Vorlesen versucht');
+  Z.has('✓ gesagt', 'Stimmen: bei unbekannter Lage gilt der Satz als gesagt');
+  // Gespräch: Ein zweiter Tipp auf die gewählte Antwort nimmt sie zurück (seit v0.8.1)
+  Z.click('tcat', 'heat');
+  Z.click('tans', 'q_sun|yes');
+  Z.has('data-val="q_sun|yes" aria-pressed="true"', 'Gespräch: Antwort ist gewählt');
+  Z.click('tans', 'q_sun|yes');
+  Z.hasNot('data-val="q_sun|yes" aria-pressed="true"', 'Gespräch: zweiter Tipp nimmt die Antwort zurück');
+  Z.click('tans', 'q_sun|no');
+  Z.click('tans', 'q_sun|yes');
+  Z.has('data-val="q_sun|yes" aria-pressed="true"', 'Gespräch: Antwort lässt sich weiterhin ändern');
+  Z.click('to-summary');
+  Z.has(escHtml(C.P.q_sun.de) + '</dt><dd>Ja', 'Gespräch: geänderte Antwort steht in der Übergabe');
+  Z.click('to-talk');
+  Z.click('tans', 'q_sun|yes');
+  Z.click('to-summary');
+  Z.hasNot(escHtml(C.P.q_sun.de) + '</dt>', 'Gespräch: zurückgenommene Antwort steht nicht in der Übergabe');
 }
 
 // ---------- 18. Eigenes Handy: Der fertige Code übersteht ein Neuladen ----------

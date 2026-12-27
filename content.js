@@ -479,7 +479,7 @@ window.SILA = (function () {
     sum_safety: { en: 'Safety questions', de: 'Sicherheitsfragen' },
     sum_pilgrim: { en: 'Pilgrimage details', de: 'Angaben zur Pilgerreise' },
     sum_talk: { en: 'Conversation (led by staff)', de: 'Gespräch (vom Personal geführt)' },
-    sum_said: { en: 'Sentences played', de: 'Abgespielte Sätze' },
+    sum_said: { en: 'Sentences played or shown', de: 'Abgespielte oder gezeigte Sätze' },
     sum_vitals: { en: 'Vital signs', de: 'Vitalzeichen' },
     sum_meta: { en: 'About this record', de: 'Zur Erfassung' },
     sum_time: { en: 'Start and duration', de: 'Beginn und Dauer' },
@@ -918,6 +918,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.8.0'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.8.1'
   };
 })();

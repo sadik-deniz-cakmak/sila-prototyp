@@ -702,8 +702,9 @@
       return {
         html: '<section class="card"><h1>' + S('vitals_title') + '</h1><div class="vitals">' + f + '</div>' +
           '<p id="vit-missing" class="missing">' + missingText() + '</p><p class="note">' + S('no_category') + '</p>' +
-          row(S('sum_companion'), '<div class="segs">' + ['yes', 'no', 'unknown'].map(function (o) {
-            return '<button class="seg' + (st.companion === o ? ' on' : '') + '" data-act="companion-staff" data-val="' + o + '">' + S(o) + '</button>';
+          row(S('sum_companion'), '<div class="ynseg" role="group">' + ['yes', 'no', 'unknown'].map(function (o) {
+            var on = st.companion === o;
+            return '<button class="chipbtn' + (on ? ' on' : '') + '" data-act="companion-staff" data-val="' + o + '" aria-pressed="' + on + '">' + S(o) + '</button>';
           }).join('') + '</div>') +
           '<div class="actions">' + btn('primary', 'to-summary', S('to_summary'), 'doc') + btn('secondary', 'to-talk', S('to_talk'), 'speech') + '</div></section>'
       };
@@ -1687,16 +1688,25 @@
       case 'tplay': {
         var item = tItem(v);
         if (!item) break;
-        if (item.k === 'say') { tLog(v, 'said', null); render(); }
+        // Hat das Gerät für diese Sprache keine Stimme, bleibt es stumm (der Knopf zeigt das kurz an).
+        // Dann wird der Satz nicht als „gesagt" eingetragen; mit „Der Person zeigen" gilt er als gezeigt.
+        if (item.k === 'say' && hasVoice(st.pLang) !== false) { tLog(v, 'said', null); render(); }
         say(v, app.querySelector('.ph-play[data-val="' + v + '"]'));
         break;
       }
       case 'tplay-conf': if (st.talk.pend) speak(tp('confirm_q', { answer: tp(st.talk.pend.v) }), st.pLang, el); break;
-      case 'tans':
+      case 'tans': {
         parts = String(v).split('|');
-        tAnswer(parts[0], parts[1]);
+        // Ein zweiter Tipp auf die schon gewählte Antwort nimmt sie zurück: Bei vielen gleich aussehenden Karten
+        // ist ein Tipp in der falschen Zeile naheliegend, und er stünde sonst bis zum Fallende in der Übergabe.
+        var cur = tEntry(parts[0]);
+        if (cur && cur.v === parts[1] && !(st.talk.pend && st.talk.pend.id === parts[0])) {
+          st.talk.log.splice(st.talk.log.indexOf(cur), 1);
+          log('talk', { p: parts[0], v: 'undo' });
+        } else tAnswer(parts[0], parts[1]);
         render();
         break;
+      }
       case 'tconf': tConfirm(v === 'yes'); render(); break;
       case 'tshow':
         if (!tItem(v)) break;

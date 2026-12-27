@@ -492,9 +492,10 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .ph-show { grid-area: show; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: none; background: var(--bg); color: var(--ink); }
 .ph-show .ic { width: 20px; height: 20px; }
 .ph-ans { grid-area: ans; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-inline-start: 66px; }
-.ynseg { display: inline-flex; background: var(--seg); border-radius: var(--r-md); padding: 3px; }
+/* Ja / Nein / Unklar: drei einzelne Knöpfe mit sichtbarem Rand statt eines grauen Balkens. Gewählt bleibt schwarz, ohne Grün und Rot. */
+.ynseg { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 .chipbtn { min-height: 44px; padding: 6px 16px; border-radius: 10px; border: none; background: var(--surface); font-size: .92rem; font-weight: 600; }
-.ynseg .chipbtn { min-width: 68px; padding: 6px 12px; border-radius: 9px; background: transparent; }
+.ynseg .chipbtn { min-width: 80px; min-height: 48px; padding: 8px 14px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--edge); }
 /* Erfasste Antworten sind neutral dunkel, egal ob Ja oder Nein: keine Farbe, die wie eine Wertung wirkt */
 .chipbtn.on, .ynseg .chipbtn.on { background: var(--ink); color: #fff; }
 .readback { grid-area: rb; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--tint); border-radius: var(--r-md); padding: 8px 12px; margin-top: 10px; }
