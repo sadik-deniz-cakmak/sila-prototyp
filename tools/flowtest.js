@@ -168,7 +168,8 @@ click('langconfirm', 'yes');
 has('Before we start', 'Einwilligung');
 has('This tablet asks you short questions', 'Einwilligung: Text für das Tablet der Klinik');
 click('human');
-has('The staff has been told', 'Mensch anfordern (Patientenseite)');
+has('Please give the tablet back to the staff.', 'Mensch anfordern (Patientenseite): bittet, das Gerät dem Personal zu geben');
+hasNot('The staff has been told', 'Mensch anfordern: verspricht nicht, das Personal sei schon informiert');
 has('Die Person möchte mit einem Menschen sprechen', 'Mensch anfordern (Hinweis Personal)');
 has('Sprache: Englisch (⁨English⁩).', 'Mensch anfordern nennt die Sprache');
 has('Video-Dolmetschung für Englisch (⁨English⁩) rufen (simuliert)', 'Knopf Video-Dolmetschung');
@@ -763,6 +764,53 @@ click('end'); click('dlg-yes');
   });
 }
 
+// ---------- 6f. Abbruch ist in der Übergabe sichtbar; „Person anfordern" verspricht nichts (seit v0.7.4) ----------
+{
+  const L = id => C.S[C.Q[id].label].de;
+  const B = boot();
+  B.click('new-self'); B.click('lang', 'de'); B.click('langconfirm', 'yes'); B.click('consent', 'yes'); B.click('sex', 'm');
+  B.click('sym', 'sym_chest'); B.click('sym-done');
+  B.click('ans', 'on_today');
+  B.click('ans', 4);
+  B.click('staffmenu'); B.click('to-summary');
+  B.has('<li>Selbstauskunft nicht abgeschlossen: 2 von ', 'Abbruch nach zwei Fragen: Die Übergabe sagt, wie weit die Selbstauskunft kam');
+  const box = (B.html().match(/<li>Nicht gefragt: ([^<]*)<\/li>/) || [])[1] || '';
+  ['spread', 'breath', 'sweat', 'age', 'allergy', 'group'].forEach(id => ok(box.includes(L(id)), 'Abbruch: „' + L(id) + '" steht unter „Nicht gefragt"'));
+  ok(!box.includes(L('onset')) && !box.includes(L('pain')), 'Abbruch: beantwortete Fragen stehen nicht unter „Nicht gefragt"');
+  ok(B.html().indexOf('Selbstauskunft nicht abgeschlossen') < B.html().indexOf('<li>Nicht gefragt'), 'Abbruch: der Hinweis steht vor der Liste');
+  B.click('end'); B.click('dlg-yes');
+  // abgeschlossene Selbstauskunft: kein Hinweis
+  B.click('new-self'); B.click('lang', 'de'); B.click('langconfirm', 'yes'); B.click('consent', 'yes'); B.click('sex', 'm');
+  B.click('sym', 'sym_cough'); B.click('sym-done');
+  let n = 0;
+  while (!B.html().includes('data-act="to-summary"') && n++ < 80) {
+    const h = B.html();
+    let m;
+    if (h.includes('data-act="confirm" data-val="yes"')) B.click('confirm', 'yes');
+    else if (h.includes('data-act="ans" data-val="no"')) B.click('ans', 'no');
+    else if ((m = h.match(/data-act="ans" data-val="([^"]+)"/))) B.click('ans', m[1]);
+    else if ((m = h.match(/data-act="sel" data-val="([^"]+)"/))) { B.click('sel', m[1]); B.click('sel-done'); }
+    else if (h.includes('data-act="info-ok"')) B.click('info-ok');
+    else break;
+  }
+  B.has(escHtml(C.P.end_patient.de), 'Selbstauskunft bis zum Abschluss durchgespielt');
+  B.click('to-summary');
+  B.hasNot('Selbstauskunft nicht abgeschlossen', 'abgeschlossene Selbstauskunft: kein Hinweis auf einen Abbruch');
+  B.click('end'); B.click('dlg-yes');
+  // „Person anfordern" auf Urdu: Bitte um Rückgabe des Geräts, Rückweg in der Sprache der Person, Vermerk bleibt
+  B.click('new-self'); B.click('lang', 'ur'); B.click('langconfirm', 'yes'); B.click('consent', 'yes'); B.click('sex', 'm');
+  B.click('human');
+  B.has(escHtml(C.P.give_back.ur), 'Person anfordern: bittet auf Urdu, das Gerät dem Personal zu geben');
+  B.hasNot(escHtml(C.P.human_wait.ur), 'Person anfordern: sagt nicht, das Personal sei schon informiert');
+  B.has('<span>' + escHtml(C.P.back.ur) + '</span>', 'Person anfordern: Rückweg in der Sprache der Person');
+  B.has(escHtml(C.S.human_req.de), 'Person anfordern: Hinweis für das Personal bleibt');
+  B.click('resume');
+  B.has(escHtml(C.P.q_main.ur), 'Rückweg führt zur Beschwerdetafel');
+  B.click('staffmenu'); B.click('to-summary');
+  B.hasNot('Anfragen nach einem Menschen</dt><dd>keine', 'die Anfrage bleibt in der Übergabe vermerkt');
+  B.click('end'); B.click('dlg-yes');
+}
+
 // ---------- 7. Frauenbereich und Ablehnung ----------
 click('toggle', 'women');
 click('new-self');
@@ -773,7 +821,8 @@ click('consent', 'yes');
 has('Was ist Ihr Hauptproblem?', 'Frauenbereich: keine Frage nach dem Geschlecht');
 has('Eine Frau anfordern', 'Frauenbereich: Knopf oben');
 click('human');
-has('Das Personal weiß, dass Sie eine Frau wünschen', 'Frauenbereich: Anfrage');
+has(escHtml(C.P.give_back.de), 'Frauenbereich: Anfrage bittet, das Gerät dem Personal zu geben');
+has(escHtml(C.S.human_req_f.de), 'Frauenbereich: Das Personal liest, dass eine Frau gewünscht ist');
 has('Die Person wünscht eine Frau', 'Frauenbereich: Hinweis Personal');
 has('Video-Dolmetscherin für', 'Frauenbereich: Dolmetscherin');
 click('resume');
@@ -1082,7 +1131,7 @@ click('sel', 'reg_head');
 click('human');
 click('staffmenu');
 click('menu-back');
-has('Das Personal ist informiert', 'Menü: zurück führt auf die Warteseite');
+has(escHtml(C.P.give_back.de), 'Menü: zurück führt auf die Warteseite');
 click('resume');
 has('Wo ist es?', 'Warteseite: zurück führt zur Frage, nicht wieder auf die Warteseite');
 has('data-val="reg_head" role="button" tabindex="0" aria-pressed="true"', 'Auswahl bleibt nach „Person anfordern" erhalten');
@@ -1099,7 +1148,8 @@ has('class="casecode"', 'Übergabe: Fallcode');
 has('Allergie</dt><dd>Ja <span class="warnmark">⚠ NICHT bestätigt', 'Übergabe: offene Sicherheitsantwort erscheint als nicht bestätigt');
 has('Dauermedikation</dt><dd><span class="muted">nicht gefragt</span>', 'Übergabe: nicht gestellte Sicherheitsfrage erscheint');
 has('<li>Allergie: NICHT bestätigt, mit Dolmetscher klären</li>', 'offene Punkte: offene Sicherheitsantwort');
-has('<li>Nicht gefragt: Dauermedikation, Vorerkrankungen, Fastet heute, Letzte Mahlzeit</li>', 'offene Punkte: nicht gestellte Sicherheitsfragen');
+ok(/<li>Nicht gefragt: Dauermedikation, Vorerkrankungen, Fastet heute, Letzte Mahlzeit, [^<]*Mit einer Gruppe hier[^<]*<\/li>/.test(html()), 'offene Punkte: nicht gestellte Sicherheitsfragen, dazu die offenen Fragen zur Pilgerreise');
+has('<li>Selbstauskunft nicht abgeschlossen: ', 'offene Punkte: Die Selbstauskunft ist nicht abgeschlossen');
 hasNot('wiederholt und bestätigt.', 'Übergabe behauptet nicht pauschal, alles sei bestätigt');
 // Fund 7: Zurück aus der Rückbestätigung und noch einmal Zurück; Versuche lassen sich nicht zurücksetzen
 click('staffmenu');

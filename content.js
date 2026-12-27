@@ -458,6 +458,7 @@ window.SILA = (function () {
     sum_open: { en: 'Still to clarify', de: 'Noch zu klären' },
     sum_not_asked: { en: 'not asked', de: 'nicht gefragt' },
     sum_open_not_asked: { en: 'Not asked: {list}', de: 'Nicht gefragt: {list}' },
+    sum_open_self: { en: 'Self-report not finished: {n} of {m} questions answered.', de: 'Selbstauskunft nicht abgeschlossen: {n} von {m} Fragen beantwortet.' },
     sum_conflict: { en: 'different answers in self-report and conversation', de: 'unterschiedliche Angaben in Selbstauskunft und Gespräch' },
     sum_in_talk: { en: 'in the conversation', de: 'im Gespräch' },
     case_code: { en: 'Case', de: 'Fall' },
@@ -916,6 +917,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.7.3'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.7.4'
   };
 })();

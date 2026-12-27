@@ -582,7 +582,10 @@
           speak: tp('own_human')
         };
       }
-      var key = f ? 'human_wait_f' : 'human_wait';
+      // Solange es keinen Kanal zum Personal gibt, verspricht die Seite nichts („Das Personal ist informiert" stimmte nicht):
+      // Sie bittet, das Gerät dem Personal zu geben, gibt einen kurzen Ton ab (requestHuman) und zeigt dem Personal
+      // Sprache und Anlass. Die Sätze human_wait und human_wait_f bleiben in den Sprachdateien für einen späteren Kanal.
+      var key = 'give_back';
       var reason = last.r === 'free' ? S('auto_free') : last.r === 'lost' ? S('auto_lost') : last.r === 'staff' ? '' : S(f ? 'human_req_f' : 'human_req');
       var comp = st.companion === 'yes' ? ' ' + S('human_companion_yes') : st.companion === 'no' ? ' ' + S('human_companion_no') : '';
       var interp = !L ? '' : !st.interp
@@ -593,7 +596,9 @@
         patient: true, noHuman: true,
         html: '<div class="qicon">' + ic(f ? 'woman' : 'person', 'xl') + '</div>' + qline(pspan(key)) +
           staffBox('<strong>' + S('for_staff') + ':</strong> ' + reason + ' ' + (L ? S('human_lang', { lang: langStaff(L) }) : S('human_no_lang')) + comp +
-            '<div class="actions">' + interp + btn('secondary', 'resume', backLabel) + '</div>', 'alert'),
+            '<div class="actions">' + interp + btn('secondary', 'resume', backLabel) + '</div>', 'alert') +
+          // Fehltipp: Die Person kommt in ihrer eigenen Sprache zurück; die Anfrage bleibt in der Übergabe vermerkt
+          '<div class="done-row">' + btn('secondary', 'resume', P('back')) + '</div>',
         speak: tp(key)
       };
     },
@@ -774,6 +779,19 @@
           if (sp.length) saf += kv(S(QN[sub].label), sp.join('<br>'));
         });
       });
+      // Selbstauskunft begonnen, aber nicht abgeschlossen: sagen, wie weit sie kam, und die offenen Fragen
+      // (Folgefragen, Alter, Pilgerreise) zu den nicht gefragten zählen; Hinweisseiten zählen nicht mit.
+      if (st.queue.length && st.patientDoneAt === null && !st.imported) {
+        var isQ = function (id) { return QN[id] && QN[id].type !== 'info'; };
+        var doneN = st.queue.slice(0, st.qi).filter(isQ).length;
+        open.unshift(S('sum_open_self', { n: doneN, m: st.queue.filter(isQ).length }));
+        st.queue.slice(st.qi).forEach(function (id) {
+          if (!isQ(id) || inBlock[id] || QN[id].safety) return;
+          if (st.pending && st.pending.qid === id) return;
+          var l = ts(QN[id].label);
+          if (notAsked.indexOf(l) < 0) notAsked.push(l);
+        });
+      }
       if (notAsked.length) open.push(S('sum_open_not_asked', { list: notAsked.join(sep(st.staffLang)) }));
       var pil = asked.filter(function (id) { return QN[id].pilgrim && st.answers[id] !== undefined; }).map(function (id) {
         return kv(S(QN[id].label), valStaff(id, st.answers[id]));
@@ -1044,6 +1062,31 @@
     st.human.push({ t: elapsed(), f: isF(), r: reason });
     log('human', { f: isF(), r: reason });
     go('human');
+    if (reason !== 'staff') attentionTone();
+  }
+  // Kurzer Doppelton, damit Personal in der Nähe aufmerksam wird: ohne Datei und ohne Netz. Er hängt nur am Knopf
+  // „Person anfordern" und an den zwei automatischen Anfragen (Gruppe verloren, freie Angabe nicht bestätigt),
+  // nie an Symptomen. Auf dem eigenen Handy der Person bleibt es still.
+  function attentionTone() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || OWN) return;
+      var ac = new AC();
+      [0, 0.28].forEach(function (t) {
+        var o = ac.createOscillator();
+        var g = ac.createGain();
+        o.type = 'sine';
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.4, ac.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.2);
+        o.connect(g);
+        g.connect(ac.destination);
+        o.start(ac.currentTime + t);
+        o.stop(ac.currentTime + t + 0.22);
+      });
+      setTimeout(function () { try { ac.close(); } catch (e) { /* schon geschlossen */ } }, 900);
+    } catch (e) { /* ohne Ton weiter */ }
   }
 
   function confirmAnswer(ok) {
