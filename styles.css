@@ -1,5 +1,5 @@
 /*
- * Sila – MVP v0.6, Gestaltung
+ * Sila – Gestaltung
  *
  * Aufbau wie auf iPhone und iPad: große, fette Titel, gruppierte Listen, Schalter, Auswahlleisten,
  * die Hauptaktion unten. Ruhiger, warmer Grund ohne Farbverläufe, weiße Karten, ein einziger
@@ -202,7 +202,7 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .hero { padding: 6px 4px 22px; }
 .hero-date { color: var(--muted); font-size: .8rem; font-weight: 600; margin: 0 0 4px; }
 .hero-sub { color: var(--muted); font-size: 1.05rem; margin: 0; max-width: 34em; }
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .mode {
   display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: start;
   padding: 20px; border-radius: var(--r-xl); background: var(--surface); border: none; box-shadow: var(--shadow);
@@ -264,6 +264,25 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .failbar span { flex: 1 1 16em; }
 .failbar button { flex: none; min-height: 44px; padding: 8px 16px; border-radius: var(--pill); border: 1.5px solid #fff; background: transparent; color: #fff; font-weight: 600; }
 .failbar button:first-of-type { background: #fff; color: var(--ink); }
+/* Überschrift oder Seite, die nur für Hilfsmittel den Fokus bekommt: ohne Rahmen */
+main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
+/* Seite „Was Sila mitbringt": Zeile für Rückmeldungen */
+.feedback { margin: 20px 0 0; color: var(--muted); }
+.feedback a { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+/* Gespräch: gefragt, aber keine Antwort erfasst (neutral, keine Warnfarbe) */
+.askedmark { display: inline-block; margin-inline-start: 8px; font-size: .82rem; color: var(--muted); }
+/* Gerät ohne Stimme für die Sprache: „Der Person zeigen" trägt die Karte, „Abspielen" tritt zurück */
+.ph.ph-mute .ph-play { opacity: .4; }
+.ph.ph-mute .ph-show { background: var(--ink); color: #fff; }
+/* Fassung in der Fußzeile, klein und ohne Gewicht */
+.demo .ver { opacity: .7; white-space: nowrap; }
+/* einzelne Zeile unter dem Kasten „Dieses Gerät" */
+.rows-single { margin-top: 12px; }
+/* Meldung, die keinen Erfolg meldet */
+.notice.notice-warn { color: var(--ink); }
+.check-card .notice { margin: 12px 0 0; }
+.summary .notice { margin: 12px 0; }
+.check-card .row-c { max-width: 62%; overflow-wrap: anywhere; }
 /* Startseite: welche Stimme je Sprache liest, mit Hörprobe */
 .row.row-open { border-bottom: none; padding-bottom: 4px; }
 .voicelist { padding: 0 0 8px; border-bottom: 1px solid var(--line); }

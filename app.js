@@ -1,5 +1,5 @@
 /*
- * Sila – MVP v0.5 – Ablauf
+ * Sila – Ablauf (die Fassung steht nur in content.js: VERSION)
  *
  * Eine Software, drei Wege, eine Übergabe:
  *   Selbstauskunft – die Person antwortet selbst (Tablet der Klinik oder eigenes Handy)
@@ -25,6 +25,9 @@
   // Spracherkennung des Browsers Ton an den Browser-Anbieter schickt und die Einwilligung „Es wird nichts
   // aufgenommen" sonst nicht stimmt. Nur für Vorführungen mit gespielten Fällen: ?speech=1 an die Adresse hängen.
   var SPEECH = !OWN && params.get('speech') === '1';
+  // Testbetrieb (?test=1): zeigt in der Übergabe den Knopf „Testprotokoll". Das Protokoll ist eine Datei mit allen
+  // Antworten, die „Fall beenden" übersteht; im normalen Betrieb gibt es den Knopf deshalb nicht.
+  var TEST = !OWN && params.get('test') === '1';
   // Sprache des Personals aus der Adresse (?staff=ar|en|de): gilt seit v0.7.2 für den ganzen Besuch, auch für jeden
   // neuen Fall, nicht nur für die erste Seite. Wählt das Personal auf der Startseite selbst eine Sprache, gilt diese.
   var staffParam = params.get('staff');
@@ -96,11 +99,23 @@
 
   var persistState = 'na';
 
+  // Sprache des Personals beim ersten Start: nach der Sprache des Browsers. Arabisch und Deutsch, wenn der Browser
+  // so eingestellt ist, sonst Englisch. Eine Angabe in der Adresse (?staff=) oder eine frühere Wahl geht vor.
+  function browserLang() {
+    try {
+      var n = window.navigator || {};
+      return String((n.languages && n.languages[0]) || n.language || '').toLowerCase().slice(0, 2);
+    } catch (e) { return ''; }
+  }
+  function defaultStaffLang() {
+    var l = browserLang();
+    return l === 'ar' || l === 'de' ? l : 'en';
+  }
   function blank() {
-    var sl = OWN ? 'en' : (staffParam && SL[staffParam] ? staffParam : pref('staffLang', 'de'));
+    var sl = OWN ? 'en' : (staffParam && SL[staffParam] ? staffParam : pref('staffLang', defaultStaffLang()));
     return {
       screen: 'home',
-      staffLang: SL[sl] ? sl : 'de',
+      staffLang: SL[sl] ? sl : 'en',
       women: !OWN && pref('women', '0') === '1',
       tts: pref('tts', '0') === '1',
       netvoice: !OWN && pref('netvoice', '0') === '1',
@@ -108,10 +123,12 @@
       selLang: null, pLang: 'en', consent: null,
       symptoms: [], queue: [], qi: 0,
       answers: {}, safety: {}, tries: {}, pending: null, sel: [], hist: [], autoDone: {},
-      talk: { profile: 'clinic', cat: null, log: [], pend: null, show: null },
+      talk: { profile: 'clinic', cat: null, log: [], pend: null, show: null, asked: {} },
+      langSwitch: [], ownAt: null, ownDur: null,
       vitals: {}, triageCat: '', human: [], companion: null, interp: null, free: null, rec: null,
       startedAt: null, t0: 0, endedAt: null, patientDoneAt: null, imported: false,
-      returnTo: null, menuFrom: null, notice: null, dialog: null, scanErr: null, events: []
+      returnTo: null, returnFresh: false, menuFrom: null, notice: null, copied: null, dialog: null, scanErr: null, events: [],
+      restored: 0
     };
   }
   var st = blank();
@@ -191,6 +208,11 @@
     return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
   }
   function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  // Datum in der Schreibweise der Sprache des Personals, gregorianisch, mit lateinischen Ziffern
+  function dateShort(d) {
+    try { return new Intl.DateTimeFormat(SL[st.staffLang].loc + '-u-ca-gregory-nu-latn', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  }
   function dur() {
     if (!st.startedAt) return null;
     return Math.round(((st.endedAt || Date.now()) - st.startedAt.getTime()) / 1000);
@@ -296,14 +318,16 @@
       return S(x);
     }).join(sep(st.staffLang));
   }
-  function mark(ok) {
-    return ' <span class="' + (ok ? 'okmark' : 'warnmark') + '">' + (ok ? '✓ ' + S('confirmed') : '⚠ ' + S('not_confirmed')) + '</span>';
+  // viaCode: Die Bestätigung stammt aus einem eingelesenen Code vom Handy, nicht von diesem Gerät
+  function mark(ok, viaCode) {
+    return ' <span class="' + (ok ? 'okmark' : 'warnmark') + '">' + (ok ? '✓ ' + S(viaCode ? 'confirmed_code' : 'confirmed') : '⚠ ' + S('not_confirmed')) + '</span>';
   }
   function row(label, ctrl, hint, cls) {
     return '<div class="row' + (cls ? ' ' + cls : '') + '"><div class="row-l"><strong>' + label + '</strong>' + (hint ? '<small>' + hint + '</small>' : '') + '</div><div class="row-c">' + ctrl + '</div></div>';
   }
-  function toggle(key, on) {
-    return '<button class="toggle' + (on ? ' on' : '') + '" data-act="toggle" data-val="' + key + '" aria-pressed="' + on + '"><span>' + S(on ? 'on' : 'off') + '</span></button>';
+  // label: Name der Einstellung für Bildschirmleser (sonst hieße der Schalter nur „An" oder „Aus")
+  function toggle(key, on, label) {
+    return '<button class="toggle' + (on ? ' on' : '') + '" data-act="toggle" data-val="' + key + '" aria-pressed="' + on + '"' + (label ? ' aria-label="' + label + '"' : '') + '><span>' + S(on ? 'on' : 'off') + '</span></button>';
   }
   function modeCard(key, act, icon) {
     return '<button class="mode" data-act="' + act + '">' +
@@ -327,6 +351,106 @@
   function staffBox(inner, cls) {
     return '<div class="staffbox' + (cls ? ' ' + cls : '') + '" dir="' + SL[st.staffLang].dir + '" lang="' + st.staffLang + '">' + inner + '</div>';
   }
+  // Rückmeldung: eine Adresse, kein Formular und kein Server. Die Adresse steht in content.js in zwei Teilen,
+  // damit sie nicht als fertige Adresse im Quelltext liegt; die Fassung steht im Betreff.
+  function feedbackLine() {
+    var f = C.FEEDBACK;
+    if (!f || f.length !== 2) return '';
+    var mail = f[0] + '@' + f[1];
+    return '<p class="feedback">' + S('ab_feedback') + ' <a href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent('Sila ' + C.VERSION) + '" dir="ltr">' + esc(mail) + '</a></p>';
+  }
+
+  // ---------- Gerätecheck ----------
+  // Zahl der Dateien im Speicher dieser Fassung: null = noch nicht gezählt, -1 = Browser ohne Speicher
+  var cacheFiles = null;
+  function countCache() {
+    function done(n) { cacheFiles = n; if (st.screen === 'check') render(); }
+    try {
+      if (!window.caches || !window.caches.has) { cacheFiles = -1; return; }
+      var name = 'sila-v' + C.VERSION;
+      window.caches.has(name).then(function (has) {
+        if (!has) { done(0); return null; }
+        return window.caches.open(name).then(function (c) { return c.keys(); }).then(function (k) {
+          var files = {};
+          for (var i = 0; i < k.length; i++) files[String((k[i] && k[i].url) || i).split('?')[0]] = true;
+          done(Object.keys(files).length);
+        });
+      }).then(null, function () { done(-1); });
+    } catch (e) { cacheFiles = -1; }
+  }
+  // Zeilen des Gerätechecks als [Bezeichnung, Wert], beides reiner Text: dieselben Zeilen für Anzeige und Kopie
+  function checkInfo() {
+    var nav = window.navigator || {};
+    var can = function (x) { return ts(x ? 'check_yes' : 'check_no'); };
+    var offline = cacheFiles === null ? ts('voices_wait') : cacheFiles < 0 ? ts('persist_na') : cacheFiles === 0 ? ts('check_offline_none')
+      : ts('check_offline_ready', { n: cacheFiles }) + ' · ' + ts(persistState === 'yes' ? 'persist_yes' : 'persist_no');
+    return [
+      [ts('version_lbl'), 'Sila ' + C.VERSION],
+      [ts('offline'), offline],
+      [ts('voices'), toText(voiceStatus())],
+      [ts('check_camera'), can('BarcodeDetector' in window)],
+      [ts('check_wake'), can(nav.wakeLock && nav.wakeLock.request)],
+      [ts('check_screen'), (window.innerWidth || '?') + ' × ' + (window.innerHeight || '?')],
+      [ts('check_browser'), String(nav.userAgent || '–')]
+    ];
+  }
+
+  // ---------- Als Text kopieren ----------
+  // HTML einer Ansicht in schlichten Text wandeln: Überschriften als eigene Zeile, „Bezeichnung: Wert" je Zeile,
+  // Aufzählungen mit Strich. So entspricht die Kopie immer dem, was auf dem Bildschirm steht.
+  function toText(html) {
+    var t = String(html)
+      .replace(/<svg[\s\S]*?<\/svg>/g, '')
+      .replace(/<h[123][^>]*>([\s\S]*?)<\/h[123]>/g, '\n\n$1\n')
+      .replace(/<\/dt>\s*<dd>/g, ': ')
+      .replace(/<br\s*\/?>/g, '; ')
+      .replace(/<li>/g, '- ')
+      .replace(/<\/(div|p|li|ul|dl|section)>/g, '\n')
+      .replace(/<[^>]+>/g, '');
+    t = t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    // unsichtbare Richtungszeichen entfernen: In einer Akte erscheinen sie in älteren Programmen als Kästchen
+    t = t.replace(/[\u2066-\u2069\u200e\u200f\u202a-\u202e]/g, '');
+    return t.replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
+  }
+  // Text in die Zwischenablage legen; done(true) bei Erfolg. Zuerst der heutige Weg, sonst der ältere über ein Textfeld.
+  function copyText(text, done) {
+    function legacy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var okay = document.execCommand('copy');
+        document.body.removeChild(ta);
+        done(!!okay);
+      } catch (e) { done(false); }
+    }
+    try {
+      var nav = window.navigator || {};
+      if (nav.clipboard && nav.clipboard.writeText) { nav.clipboard.writeText(text).then(function () { done(true); }, legacy); return; }
+    } catch (e) { /* älterer Weg */ }
+    legacy();
+  }
+  // Meldung nach dem Kopieren; sie verschwindet beim nächsten Seitenwechsel
+  function copiedNote(okKey) {
+    if (!st.copied) return '';
+    return '<p class="notice' + (st.copied === 'fail' ? ' notice-warn' : '') + '" role="status">' + (st.copied === 'ok' ? ic('yes') : '') + '<span>' + S(st.copied === 'ok' ? okKey : 'copy_failed') + '</span></p>';
+  }
+  function doCopy() {
+    var here = st.screen;
+    copyText(current.copyText || '', function (okay) {
+      if (st.screen !== here) return;
+      st.copied = okay ? 'ok' : 'fail';
+      render();
+      focusAfter(here === 'check' ? 'copy-check' : 'copy-summary', null, here, false);
+    });
+  }
+
+  // „Gespräch beginnen", solange im Gespräch noch nichts erfasst ist, sonst „Gespräch fortsetzen"
+  function talkLabel() { return S(st.talk.log.length ? 'to_talk' : 'to_talk_start'); }
   // Selbstauskunft noch nicht abgeschlossen und nicht vom Handy eingelesen
   function selfOpen() { return !st.imported && st.patientDoneAt === null; }
 
@@ -349,23 +473,40 @@
       return {
         html: '<section class="home">' +
           '<div class="hero"><p class="hero-date">' + esc(todayLine()) + '</p><h1 class="display">' + S('home_title') + '</h1><p class="hero-sub">' + S('home_sub') + '</p></div>' +
-          '<div class="modes">' + modeCard('self', 'new-self', 'person') + modeCard('talk', 'new-talk', 'speech') + modeCard('field', 'new-field', 'compass') + '</div>' +
+          '<div class="modes">' + modeCard('self', 'new-self', 'person') + modeCard('talk', 'new-talk', 'speech') + '</div>' +
           '<button class="heat-start" data-act="new-heat"><span class="mode-ic">' + ic('heat') + '</span>' +
           '<span class="heat-tx"><strong>' + S('heat_start_title') + '</strong><span>' + S('heat_start_text') + '</span></span>' + ic('arrow', 'flip') + '</button>' +
           '<div class="home-cols"><div>' +
-          '<h2 class="sec">' + S('more_title') + '</h2><div class="rows">' + navRow('poster', 'qr', 'go', 'poster') + navRow('scan', 'scan', 'go', 'scan') + navRow('sample', 'doc', 'sample') + navRow('about', 'info', 'go', 'about') + '</div>' +
+          '<h2 class="sec">' + S('more_title') + '</h2><div class="rows">' + navRow('poster', 'qr', 'go', 'poster') + navRow('scan', 'scan', 'go', 'scan') + navRow('field', 'compass', 'new-field') + navRow('sample', 'doc', 'sample') + navRow('about', 'info', 'go', 'about') + '</div>' +
           '</div><div>' +
           '<h2 class="sec">' + S('settings_title') + '</h2><div class="settings">' +
-          row(S('women_mode'), toggle('women', st.women), S('women_mode_hint')) +
-          row(S('tts'), toggle('tts', st.tts), S('tts_hint')) +
-          row(S('netvoice'), toggle('netvoice', st.netvoice), S('netvoice_hint')) +
-          row(S('voices'), voiceStatus(), '', voiceList() ? 'row-open' : '') + voiceList() +
+          row(S('women_mode'), toggle('women', st.women, S('women_mode')), S('women_mode_hint')) +
+          row(S('tts'), toggle('tts', st.tts, S('tts')), S('tts_hint')) +
+          row(S('voices'), voiceStatus()) +
           row(S('offline'), '<span class="status s-' + persistState + '">' + S(persist) + '</span>') +
-          '</div>' +
+          '</div><div class="rows rows-single">' + navRow('check', 'phone', 'go', 'check') + '</div>' +
           '<h2 class="sec">' + S('stats_title') + '</h2><div class="settings statsbox">' + statsHtml + '<p class="small">' + S('stats_hint') +
           (s && s.n ? ' <button class="linkbtn" data-act="stats-reset">' + S('stats_reset') + '</button>' : '') + '</p></div>' +
           '</div></div>' +
           '<p class="principles">' + ic('lock') + '<span>' + S('principles') + '</span></p></section>'
+      };
+    },
+
+    // Gerätecheck: was dieses Gerät kann, zum Vorbereiten eines Tablets und für Rückmeldungen mit Fassung und Gerät
+    check: function () {
+      var info = checkInfo();
+      var voicesText = !voices ? [] : C.LANGS.map(function (l) {
+        var v = pickVoice(l.code);
+        return langStaff(l) + ': ' + (v ? String(v.name || v.lang || '') + ' (' + ts(v.localService === false ? 'voice_net' : 'voice_local') + ')' : '–');
+      });
+      return {
+        html: '<section class="card check-card"><h1>' + S('check_title') + '</h1><p class="lead">' + S('check_lead') + '</p><div class="settings">' +
+          info.filter(function (r) { return r[0] !== ts('voices'); }).map(function (r) { return row(esc(r[0]), '<span class="status" dir="auto">' + esc(r[1]) + '</span>'); }).join('') +
+          row(S('netvoice'), toggle('netvoice', st.netvoice, S('netvoice')), S('netvoice_hint')) +
+          row(S('voices'), voiceStatus(), '', voiceList() ? 'row-open' : '') + voiceList() +
+          '</div>' + copiedNote('copied') +
+          '<div class="actions">' + btn('secondary', 'copy-check', S('copy_text'), 'doc') + '</div></section>',
+        copyText: info.map(function (r) { return r[0] + ': ' + r[1]; }).concat(voicesText.map(function (t) { return '- ' + t; })).join('\n')
       };
     },
 
@@ -384,7 +525,7 @@
           group('ab_g3', 'lav', [item(10, 'demo'), item(11, 'demo'), item(12, 'demo')]) +
           '<div class="ab-group"><span class="pill tone-grey">' + S('ab_g4') + '</span><ul class="limits">' +
           [1, 2, 3, 4, 5].map(function (n) { return '<li>' + S('ab_l' + n) + '</li>'; }).join('') + '</ul></div>' +
-          '</div><div class="actions">' + btn('primary', 'go', S('to_home'), null, 'home') + '</div></section>'
+          '</div>' + feedbackLine() + '<div class="actions">' + btn('primary', 'go', S('to_home'), null, 'home') + '</div></section>'
       };
     },
 
@@ -411,8 +552,8 @@
           (can ? '<p class="lead">' + S('scan_hint') + '</p><div class="scanbox"><video id="scan-video" playsinline muted></video></div>' +
             '<div class="actions">' + btn('primary', 'scan-start', S('scan_start'), 'camera') + '</div>'
             : '<p class="note">' + S('scan_nocam') + '</p>') +
-          '<textarea class="free-text" data-field="scanText" rows="4" dir="ltr" placeholder="' + S('scan_paste') + '"></textarea>' +
-          (st.scanErr ? '<p class="warnmark">' + S('scan_bad') + '</p>' : '') +
+          '<textarea class="free-text" data-field="scanText" rows="4" dir="ltr" autocomplete="off" spellcheck="false" placeholder="' + S('scan_paste') + '">' + esc(scanDraft) + '</textarea>' +
+          (st.scanErr ? '<p class="warnmark">' + S(st.scanErr === 'cam' ? 'scan_cam' : 'scan_bad') + '</p>' : '') +
           '<div class="actions">' + btn('primary', 'scan-load', S('scan_load')) + btn('secondary', 'scan-sample', S('scan_sample')) +
           btn('secondary', 'go', S('to_home'), null, 'home') + '</div></section>'
       };
@@ -456,7 +597,8 @@
 
     langconfirm: function () {
       var t = tp('lang_confirm', { lang: LANG[st.selLang].name });
-      return { patient: true, back: true, html: qline(esc(t)) + ynButtons('langconfirm', false), speak: t };
+      // Der Satz nennt die Sprache selbst: In der eigenen Sprache ist er ein fester Satz und kann eine Aufnahme haben
+      return { patient: true, back: true, html: qline(esc(t)) + ynButtons('langconfirm', false), speak: t, speakIds: st.pLang === st.selLang ? ['lang_confirm'] : null };
     },
 
     consent: function () {
@@ -465,7 +607,7 @@
         patient: true, back: true,
         html: qline(pspan('consent_title')) + '<p class="lead">' + P(key) + '</p>' +
           '<p class="q">' + P('consent_q') + '</p>' + ynButtons('consent', false),
-        speak: tp('consent_title') + '. ' + tp(key) + ' ' + tp('consent_q')
+        speak: tp('consent_title') + '. ' + tp(key) + ' ' + tp('consent_q'), speakIds: ['consent_title', key, 'consent_q']
       };
     },
 
@@ -475,7 +617,7 @@
         html: qline(pspan('consent_no')) + (OWN ? '<div class="done-row">' + btn('secondary', 'end-now', P('back')) + '</div>'
           : staffBox('<strong>' + S('for_staff') + ':</strong> ' + S('consent_refused') +
             '<div class="actions">' + btn('secondary', 'end-now', S('to_home')) + '</div>')),
-        speak: tp('consent_no')
+        speak: tp('consent_no'), speakIds: ['consent_no']
       };
     },
 
@@ -487,7 +629,7 @@
           withSay('<button class="ans a-sex" data-act="sex" data-val="f">' + ic('woman') + '<span>' + P('sex_f') + '</span></button>', 'sex_f', 'ans-wrap') +
           withSay('<button class="ans a-sex" data-act="sex" data-val="m">' + ic('man') + '<span>' + P('sex_m') + '</span></button>', 'sex_m', 'ans-wrap') +
           '</div><div class="done-row">' + btn('secondary', 'sex', P('skip'), null, 'skip') + '</div>',
-        speak: tp('q_sex')
+        speak: tp('q_sex'), speakIds: ['q_sex']
       };
     },
 
@@ -500,8 +642,8 @@
       return {
         patient: true, back: true,
         html: qline(pspan('q_main')) + '<div class="grid syms">' + tiles + '</div>' + doneBtn('sym-done', st.symptoms.length > 0),
-        speak: tp('q_main'),
-        readAll: C.SYMPTOMS.map(function (s) { return { text: tp(s.id), lang: st.pLang, mark: s.id }; })
+        speak: tp('q_main'), speakIds: ['q_main'],
+        readAll: C.SYMPTOMS.map(function (s) { return { id: s.id, text: tp(s.id), lang: st.pLang, mark: s.id }; })
       };
     },
 
@@ -524,8 +666,8 @@
       else if (q.type === 'free') body = freeBody();
       // readAll: Der Lautsprecher der Frage liest danach jede Antwort der Reihe nach vor (nur feste Sätze)
       return {
-        patient: true, back: true, progress: st.qi / st.queue.length, html: head + body, speak: tp(text),
-        readAll: opts.map(function (o) { return { text: tp(o), lang: st.pLang, mark: o }; })
+        patient: true, back: true, progress: st.qi / st.queue.length, html: head + body, speak: tp(text), speakIds: [text],
+        readAll: opts.map(function (o) { return { id: o, text: tp(o), lang: st.pLang, mark: o }; })
       };
     },
 
@@ -563,8 +705,8 @@
         patient: true, progress: 1,
         html: '<div class="qicon ok">' + ic('yes', 'xl') + '</div>' + qline(pspan('end_patient')) + '<p class="lead center">' + P('give_back') + '</p>' +
           staffBox('<strong>' + S('patient_done') + '</strong> ' + codeChip() + '<div class="actions">' +
-            btn('primary', 'go', S('to_vitals'), 'vitals', 'vitals') + btn('secondary', 'to-talk', S('to_talk'), 'speech') + btn('secondary', 'to-summary', S('to_summary'), 'doc') + '</div>'),
-        speak: tp('end_patient') + ' ' + tp('give_back')
+            btn('primary', 'go', S('to_vitals'), 'vitals', 'vitals') + btn('secondary', 'to-talk', talkLabel(), 'speech') + btn('secondary', 'to-summary', S('to_summary'), 'doc') + '</div>'),
+        speak: tp('end_patient') + ' ' + tp('give_back'), speakIds: ['end_patient', 'give_back']
       };
     },
 
@@ -573,7 +715,7 @@
       return {
         patient: true, noHuman: true, progress: 1,
         html: qline(pspan('self_code_title')) + '<div class="selfqr">' + qrSvg(ownSaved ? ownSaved.p : payload()) + '</div><p class="center">' + codeChip() + '</p><p class="lead center">' + P('self_code_hint') + '</p>',
-        speak: tp('self_code_title')
+        speak: tp('self_code_title'), speakIds: ['self_code_title']
       };
     },
 
@@ -589,7 +731,7 @@
             ['ar', 'en'].map(function (l) {
               return '<p lang="' + l + '" dir="' + SL[l].dir + '">' + esc(fill(look(C.S, 'own_staff_note', l), { lang: langStaff(L, l) })) + '</p>';
             }).join('') + '</div>' : '') + '<div class="done-row">' + btn('secondary', 'resume', P('back')) + '</div>',
-          speak: tp('own_human')
+          speak: tp('own_human'), speakIds: ['own_human']
         };
       }
       // Solange es keinen Kanal zum Personal gibt, verspricht die Seite nichts („Das Personal ist informiert" stimmte nicht):
@@ -609,7 +751,7 @@
             '<div class="actions">' + interp + btn('secondary', 'resume', backLabel) + '</div>', 'alert') +
           // Fehltipp: Die Person kommt in ihrer eigenen Sprache zurück; die Anfrage bleibt in der Übergabe vermerkt
           '<div class="done-row">' + btn('secondary', 'resume', P('back')) + '</div>',
-        speak: tp(key)
+        speak: tp(key), speakIds: [key]
       };
     },
 
@@ -623,7 +765,7 @@
       if (field) {
         if (from !== 'talk') items.push(btn('secondary', 'to-talk', S('t_back_list'), 'speech'));
       } else {
-        if (from !== 'talk') items.push(btn('secondary', 'to-talk', S('to_talk'), 'speech'));
+        if (from !== 'talk') items.push(btn('secondary', 'to-talk', talkLabel(), 'speech'));
         if (fromStaff && selfOpen()) items.push(btn('secondary', 'talk-self', hasSelf() ? S('resume') : S('to_self'), 'person'));
         items.push(btn('secondary', 'go', S('to_vitals'), 'vitals', 'vitals'));
         items.push(btn('secondary', 'to-summary', S('to_summary'), 'doc'));
@@ -699,7 +841,7 @@
       return {
         patient: true, noHuman: true, staffBack: true,
         html: '<div class="qicon">' + ic(icon, 'xl') + '</div>' + qline(pspan(id)) + body + staffBar,
-        speak: tp(id)
+        speak: tp(id), speakIds: [id]
       };
     },
 
@@ -707,7 +849,7 @@
       var f = VITALS.map(function (v) {
         var val = st.vitals[v.k] !== undefined ? esc(st.vitals[v.k]) : '';
         return '<label class="vital"><span>' + S(v.l) + (v.req ? ' *' : '') + '</span>' +
-          '<input type="number" inputmode="decimal" step="' + v.step + '" min="' + v.min + '" max="' + v.max + '" data-vital="' + v.k + '" value="' + val + '"></label>';
+          '<input type="number" inputmode="decimal" step="' + v.step + '" min="' + v.min + '" max="' + v.max + '" data-vital="' + v.k + '" value="' + val + '" autocomplete="off"></label>';
       }).join('');
       return {
         html: '<section class="card"><h1>' + S('vitals_title') + '</h1><div class="vitals">' + f + '</div>' +
@@ -716,7 +858,7 @@
             var on = st.companion === o;
             return '<button class="chipbtn' + (on ? ' on' : '') + '" data-act="companion-staff" data-val="' + o + '" aria-pressed="' + on + '">' + S(o) + '</button>';
           }).join('') + '</div>') +
-          '<div class="actions">' + btn('primary', 'to-summary', S('to_summary'), 'doc') + btn('secondary', 'to-talk', S('to_talk'), 'speech') + '</div></section>'
+          '<div class="actions">' + btn('primary', 'to-summary', S('to_summary'), 'doc') + btn('secondary', 'to-talk', talkLabel(), 'speech') + '</div></section>'
       };
     },
 
@@ -775,7 +917,7 @@
         var t = talkBy[id];
         var selfVal = s ? s.value : pend ? pend.value : null;
         var parts = [];
-        if (s) parts.push(valStaff(id, s.value) + (s.ok === null ? '' : mark(s.ok)));
+        if (s) parts.push(valStaff(id, s.value) + (s.ok === null ? '' : mark(s.ok, st.imported)));
         else if (pend) parts.push(valStaff(id, pend.value) + mark(false));
         if ((s && s.ok === false) || pend) open.push(S(QN[id].label) + ': ' + S('not_confirmed'));
         // „Weiß nicht" ist keine Auskunft: bei rückbestätigten Fragen bleibt es ein offener Punkt, auch wenn die Person es bestätigt hat
@@ -824,12 +966,18 @@
         var empty = x === undefined || x === '';
         return kv(S(v.l), empty ? (v.req ? '<span class="warnmark">' + S('missing_value') + '</span>' : '–') : esc(x));
       }).join('');
-      var timeLine = st.startedAt ? hhmm(st.startedAt) + ' · ' + mmss((dur() || 0) * 1000) + ' ' + S('minutes') : '–';
+      var timeLine = st.startedAt ? esc(dateShort(st.startedAt)) + ', ' + hhmm(st.startedAt) + ' · ' + mmss((dur() || 0) * 1000) + ' ' + S('minutes') : '–';
       var humanLine = st.human.length ? st.human.map(function (h) {
         var why = h.r === 'free' ? ' · ' + S('lbl_free') : h.r === 'lost' ? ' · ' + S('lbl_lost') : '';
         return '+' + mmss(h.t) + (h.f ? ' ♀' : '') + why;
       }).join(', ') : S('sum_none');
       var interpLine = st.interp ? S('sum_interp_val', { t: '+' + mmss(st.interp.t) }) : S('sum_none');
+      // eingelesener Code: wann die Person am Handy geantwortet hat (Uhr des Handys) steht neben dem Einlesen
+      var ownLine = st.imported && st.ownAt ? kv(S('sum_own_time'), esc(dateShort(new Date(st.ownAt))) + ', ' + hhmm(new Date(st.ownAt)) +
+        (st.ownDur !== null ? ' · ' + mmss(st.ownDur * 1000) + ' ' + S('minutes') : '')) : '';
+      var switchLine = st.langSwitch.length ? kv(S('sum_lang_switch'), st.langSwitch.map(function (x) {
+        return esc(langStaff(LANG[x.from])) + ' → ' + esc(langStaff(LANG[x.to])) + ' (+' + mmss(x.t) + ')';
+      }).join(sep(st.staffLang))) : '';
       var json = payload();
       talkAnswers().forEach(function (e) {
         if (e.ok === false) open.push(esc(look(C.P, e.id, st.staffLang)) + ' ' + S('not_confirmed'));
@@ -844,24 +992,33 @@
         var a = qid ? st.answers[qid] : undefined;
         if ((a === 'yes' || a === 'no') && (e.v === 'yes' || e.v === 'no') && a !== e.v) open.push(S(QN[qid].label) + ': ' + S('sum_conflict'));
       });
+      askedOpen().forEach(function (id) { open.push(esc(look(C.P, id, st.staffLang)) + ' ' + S('t_asked_noans')); });
       if (missingList().length) open.push(missingText());
       function sec(title, body) { return body ? '<h2>' + S(title) + '</h2><dl>' + body + '</dl>' : ''; }
+      var openBox = open.length ? '<div class="openbox"><strong>' + S('sum_open') + '</strong><ul>' + open.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul></div>' : '';
+      var body = '<h2 class="first">' + S('sum_vitals') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
+        sec('sum_answers', ans) + sec('sum_safety', saf) + sec('sum_pilgrim', pil) +
+        sec('sum_talk', tk + (said.length ? kv(S('sum_said'), said.map(function (e) { return esc(look(C.P, e.id, st.staffLang)); }).join(' · ')) : '')) +
+        '<h2>' + S('sum_meta') + '</h2><dl class="meta">' + metaHead + switchLine + ownLine + kv(S(st.imported ? 'sum_time_read' : 'sum_time'), timeLine) + kv(S('sum_human'), humanLine) + kv(S('sum_interp'), interpLine) +
+        (st.restored ? kv(S('sum_restored'), S('sum_restored_val', { n: st.restored })) : '') +
+        kv(S('version_lbl'), 'Sila ' + esc(C.VERSION)) + '</dl>';
+      // Kopie als Text: dieselben Stücke wie auf dem Bildschirm, in derselben Reihenfolge, ohne Formatierung
+      var copy = toText('<h1>' + S('summary_title') + (st.code ? ' · ' + S('case_code') + ' ' + esc(st.code) : '') + '</h1>' +
+        '<p>' + S('sum_main') + ': ' + (mainLine || '–') + '</p><p>' + who + '</p>' +
+        (open.length ? '<h2>' + S('sum_open') + '</h2><ul>' + open.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul>' : '') +
+        body + (st.triageCat ? '<p>' + S('triage_cat') + ': ' + esc(st.triageCat) + '</p>' : '') + '<p>' + S('sum_note') + '</p>');
       return {
+        copyText: copy,
         html: '<section class="card summary"><div class="sum-head"><h1>' + S('summary_title') + '</h1>' + codeChip() +
           '<span class="sum-lang" lang="' + L.code + '" dir="' + L.dir + '">' + esc(L.name) + '</span></div>' +
-          top +
-          (open.length ? '<div class="openbox"><strong>' + S('sum_open') + '</strong><ul>' + open.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul></div>' : '') +
-          '<div class="sum-grid"><div>' +
-          '<h2 class="first">' + S('sum_vitals') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
-          sec('sum_answers', ans) + sec('sum_safety', saf) + sec('sum_pilgrim', pil) +
-          sec('sum_talk', tk + (said.length ? kv(S('sum_said'), said.map(function (e) { return esc(look(C.P, e.id, st.staffLang)); }).join(' · ')) : '')) +
-          '<h2>' + S('sum_meta') + '</h2><dl class="meta">' + metaHead + kv(S('sum_time'), timeLine) + kv(S('sum_human'), humanLine) + kv(S('sum_interp'), interpLine) + '</dl>' +
-          '<label class="tc"><span>' + S('triage_cat') + '</span><input type="text" maxlength="20" data-field="triageCat" value="' + esc(st.triageCat) + '"></label>' +
+          top + openBox +
+          '<div class="sum-grid"><div>' + body +
+          '<label class="tc"><span>' + S('triage_cat') + '</span><input type="text" maxlength="20" data-field="triageCat" value="' + esc(st.triageCat) + '" autocomplete="off" spellcheck="false"></label>' +
           '</div><div class="qrcol"><div id="qr" class="qr">' + qrSvg(json) + '</div><p class="small">' + S('qr_hint') + '</p>' +
           '<details class="noprint"><summary>' + S('qr_data') + '</summary><pre id="qr-json" dir="ltr">' + esc(json) + '</pre></details></div></div>' +
-          '<p class="note">' + S('sum_note') + '</p>' +
-          '<div class="actions noprint">' + btn('primary', 'print', S('print'), 'print') + btn('secondary', 'go', S('to_vitals'), 'vitals', 'vitals') +
-          btn('secondary', 'to-talk', S('to_talk'), 'speech') + btn('secondary', 'export', S('export_log')) + btn('danger', 'end', S('end_case'), 'trash') + '</div></section>'
+          '<p class="note">' + S('sum_note') + '</p>' + copiedNote('copied_sum') +
+          '<div class="actions noprint">' + btn('primary', 'print', S('print'), 'print') + btn('secondary', 'copy-summary', S('copy_text'), 'doc') + btn('secondary', 'go', S('to_vitals'), 'vitals', 'vitals') +
+          btn('secondary', 'to-talk', talkLabel(), 'speech') + (TEST ? btn('secondary', 'export', S('export_log')) : '') + btn('danger', 'end', S('end_case'), 'trash') + '</div></section>'
       };
     }
   };
@@ -966,7 +1123,7 @@
     return '<div class="free">' +
       '<button class="mic' + (on ? ' on' : '') + '" data-act="mic">' + ic('mic') + '<span>' + P(on ? 'free_mic_stop' : 'free_mic_start') + '</span></button>' +
       (F.err ? '<p class="warnmark">' + P('free_nomic') + '</p>' : '') +
-      '<textarea class="free-text" data-field="freeText" dir="auto" rows="3" placeholder="' + P('free_or_type') + '">' + esc(F.text) + '</textarea>' +
+      '<textarea class="free-text" data-field="freeText" dir="auto" rows="3" autocomplete="off" spellcheck="false" placeholder="' + P('free_or_type') + '">' + esc(F.text) + '</textarea>' +
       (F.busy ? '<p class="note">' + S('free_busy') + '</p>' : '') +
       '<p class="small">' + S('free_note') + '</p></div>' +
       '<div class="done-row"><button id="free-done" class="primary done" data-act="free-done"' + (F.text.trim() ? '' : ' disabled') + '>' +
@@ -1160,6 +1317,9 @@
 
   function chooseLang(v) {
     if (!LANG[v]) return;
+    // Wechselt die Sprache, nachdem im Gespräch schon Antworten erfasst sind, vermerkt die Übergabe das:
+    // Die früheren Antworten wurden in der anderen Sprache gefragt.
+    if (st.selLang && st.selLang !== v && st.talk.log.length) st.langSwitch.push({ from: st.selLang, to: v, t: elapsed() });
     st.selLang = v;
     st.pLang = LANG[v].has ? v : 'en';
     log('lang', v);
@@ -1230,8 +1390,68 @@
     go('selfcode');
   }
 
+  // ---------- Klinikgerät: Der laufende Fall übersteht ein Neuladen (seit v0.10.0) ----------
+  // Ein Wisch nach unten lädt auf Android die Seite neu, und Browser räumen wartende Seiten aus dem Speicher: Ohne das
+  // begänne die Person von vorn. Der Fall liegt deshalb zusätzlich im Sitzungsspeicher dieses Fensters. Er verschwindet
+  // mit „Fall beenden", mit dem Schließen des Fensters und nach KEEP_MS ohne Tipp. Nicht gesichert werden der
+  // Beispielfall, das Satzbuch für Helfer (keine Falldaten), Schauseiten (?demo=) und das eigene Handy (eigener Weg).
+  var KEEP_MS = 60 * 60 * 1000;
+  // dieselbe Fassungsreihe: die ersten zwei Zahlen stimmen überein (0.10.0 und 0.10.3 ja, 0.10.0 und 0.11.0 nein)
+  function sameLine(a, b) {
+    var x = String(a).split('.'), y = String(b).split('.');
+    return x.length === 3 && y.length === 3 && x[0] === y[0] && x[1] === y[1];
+  }
+  function keepable() { return !OWN && !mode && !!st.startedAt && !st.sample && st.mode !== 'field'; }
+  function clearCase() {
+    var s = ownStore();
+    if (s) { try { s.removeItem('sila.case'); } catch (e) { /* ohne Speicher weiter */ } }
+  }
+  function saveCase() {
+    var s = ownStore();
+    if (!s) return;
+    if (!keepable()) { if (!OWN) clearCase(); return; }
+    try {
+      var copy = {};
+      Object.keys(st).forEach(function (k) { copy[k] = st[k]; });
+      copy.rec = null; copy.dialog = null; copy.copied = null; copy.notice = null; copy.t0 = 0;
+      copy.startedAt = st.startedAt.getTime();
+      s.setItem('sila.case', JSON.stringify({ v: C.VERSION, at: Date.now(), ms: elapsed(), st: copy }));
+    } catch (e) { /* voller oder gesperrter Speicher: Der Fall läuft im Arbeitsspeicher weiter */ }
+  }
+  // Der Speicher kann beschädigt, veraltet oder von einer anderen Fassung sein: Nur eine erwartete Form gilt.
+  function loadCase() {
+    var s = ownStore();
+    if (!s) return null;
+    try {
+      var o = JSON.parse(s.getItem('sila.case') || 'null');
+      var x = o && o.st;
+      var now = Date.now();
+      if (!o || !sameLine(o.v, C.VERSION) || typeof o.at !== 'number' || now - o.at > KEEP_MS || o.at - now > 60000) return null;
+      if (!x || typeof x !== 'object' || typeof x.startedAt !== 'number' || !/^[A-Z]{2}\d{2}$/.test(String(x.code))) return null;
+      if (!own(VIEWS, x.screen) || x.screen === 'home' || !SL[x.staffLang] || !own(LANG, x.pLang)) return null;
+      if (x.selLang !== null && !own(LANG, x.selLang)) return null;
+      if (x.sample || x.mode === 'field' || !Array.isArray(x.queue) || !Array.isArray(x.symptoms) || !x.talk || !Array.isArray(x.talk.log)) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function restoreCase(o) {
+    var base = blank();
+    Object.keys(base).forEach(function (k) { if (own(o.st, k)) base[k] = o.st[k]; });   // nur bekannte Felder
+    base.startedAt = new Date(o.st.startedAt);
+    base.t0 = performance.now() - (Number(o.ms) || 0);
+    base.rec = null; base.dialog = null; base.copied = null;
+    base.restored = (Number(o.st.restored) || 0) + 1;
+    // die simulierte Verbindung lief über einen Zeitgeber, den es nach dem Neuladen nicht mehr gibt
+    if (base.interp && base.interp.status === 'connecting') base.interp.status = 'connected';
+    st = base;
+    log('restored', st.screen);
+    try { render(); } catch (e) { clearCase(); st = blank(); render(); return; }
+    shownAt = Date.now();
+    saveCase();
+  }
+
   function resetCase(count) {
-    if (OWN) clearOwn();
+    if (OWN) clearOwn(); else clearCase();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (st.rec) { try { st.rec.stop(); } catch (e) { /* schon beendet */ } }
     stopScan();
@@ -1254,10 +1474,23 @@
     for (var i = st.talk.log.length - 1; i >= 0; i--) if (st.talk.log[i].id === id) return st.talk.log[i];
     return null;
   }
-  function tLog(id, v, ok) {
+  // how (nur bei Sätzen ohne Antwort): 'p' = abgespielt, 's' = nur der Person gezeigt. Einmal abgespielt bleibt abgespielt.
+  function tLog(id, v, ok, how) {
     var e = tEntry(id);
-    if (e && v === 'said') { e.n++; return; }
-    if (e) { e.v = v; e.ok = ok; e.t = elapsed(); e.n++; } else st.talk.log.push({ t: elapsed(), id: id, v: v, ok: ok, n: 1 });
+    if (e && v === 'said') { e.n++; if (how === 'p') e.h = 'p'; return; }
+    if (e) { e.v = v; e.ok = ok; e.t = elapsed(); e.n++; }
+    else if (v === 'said') st.talk.log.push({ t: elapsed(), id: id, v: v, ok: ok, n: 1, h: how || 'p' });
+    else st.talk.log.push({ t: elapsed(), id: id, v: v, ok: ok, n: 1 });
+  }
+  // Eine Frage wurde abgespielt oder gezeigt. Bleibt sie ohne erfasste Antwort, sagt die Übergabe das.
+  function tAsked(id) {
+    if (!st.talk.asked) st.talk.asked = {};
+    st.talk.asked[id] = (st.talk.asked[id] || 0) + 1;
+  }
+  function askedOpen() {
+    return Object.keys(st.talk.asked || {}).filter(function (id) {
+      return tItem(id) && !tEntry(id) && !(st.talk.pend && st.talk.pend.id === id);
+    });
   }
   // Antwort erfassen; Sicherheitsfragen warten auf die Rückbestätigung
   function tAnswer(id, val) {
@@ -1303,9 +1536,16 @@
     } else if (e && e.v !== 'said') {
       act = '<div class="ph-ans"><span class="chip">' + valStaff(id, e.v) + '</span></div>';
     } else if (e) {
-      act = '<div class="ph-ans"><span class="okmark">✓ ' + S('t_said') + '</span></div>';
+      act = '<div class="ph-ans"><span class="okmark">✓ ' + S(e.h === 's' ? 't_shown' : 't_said') + '</span></div>';
     }
-    return '<article class="ph' + (e ? ' done' : '') + (item.safety ? ' ph-safety' : '') + '">' +
+    // gefragt (abgespielt oder gezeigt), aber keine Antwort erfasst
+    if (!e && !pend && item.k !== 'say' && st.talk.asked && st.talk.asked[id]) {
+      var note = '<span class="askedmark">' + S('t_asked_noans') + '</span>';
+      act = act ? act.replace(/<\/div>$/, note + '</div>') : '<div class="ph-ans">' + note + '</div>';
+    }
+    // Gerät ohne Stimme für diese Sprache: „Der Person zeigen" ist dann der Hauptknopf der Karte
+    var mute = hasVoice(st.pLang) === false;
+    return '<article class="ph' + (e ? ' done' : '') + (item.safety ? ' ph-safety' : '') + (mute ? ' ph-mute' : '') + '">' +
       '<button class="ph-play" data-act="tplay" data-val="' + id + '" aria-label="' + S('t_play') + '">' + ic('play') + '</button>' +
       '<div class="ph-text"><strong>' + esc(look(C.P, id, st.staffLang)) + '</strong>' + pspan(id, 'ph-pat') + '</div>' +
       '<button class="ph-show" data-act="tshow" data-val="' + id + '" aria-label="' + S('t_show') + '" title="' + S('t_show') + '">' + ic('show') + '</button>' +
@@ -1358,6 +1598,9 @@
     st.selLang = o.l;
     st.pLang = typeof o.ui === 'string' && LANG[o.ui] && LANG[o.ui].has ? o.ui : 'en';
     if (typeof o.id === 'string' && /^[A-Z0-9]{4}$/.test(o.id)) st.code = o.id;
+    // Beginn und Dauer vom Handy: nur in der erwarteten Form, und nichts wird damit verrechnet (die Uhr des Handys kann falsch gehen)
+    if (typeof o.t === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(o.t) && !isNaN(Date.parse(o.t))) st.ownAt = Date.parse(o.t);
+    if (typeof o.d === 'number' && o.d >= 0 && o.d <= 86400 && Math.floor(o.d) === o.d) st.ownDur = o.d;
     if (o.x === 'f' || o.x === 'm') { st.sex = o.x; st.sexBy = o.xb ? 'person' : 'staff'; }
     st.consent = 'yes';
     st.symptoms = (Array.isArray(o.c) ? o.c : []).map(function (x) { return 'sym_' + x; }).filter(function (x) { return SYM[x]; });
@@ -1395,7 +1638,9 @@
       q.make();
       return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true, title: 'Sila QR' });
     } catch (e) {
-      return '<p class="warnmark">QR: ' + esc(e && e.message ? e.message : e) + '</p>';
+      // Der Code fasst nicht alle Angaben (sehr langer Fall): ein Hinweis in der Sprache des Personals statt der
+      // englischen Meldung der Bibliothek. Die Übergabe bleibt vollständig lesbar, druckbar und kopierbar.
+      return '<p class="warnmark qr-none">' + S('qr_too_big') + '</p>';
     }
   }
   function exportLog() {
@@ -1419,6 +1664,14 @@
 
   // Kamera-Scan des Ergebnis-Codes, wo der Browser es kann (BarcodeDetector)
   var scanner = { stream: null, timer: null };
+  // eingefügter Code auf der Seite „Einlesen": übersteht ein Neuzeichnen der Seite, aber nicht das Verlassen
+  var scanDraft = '';
+  // Nach jedem Neuzeichnen hängt der laufende Kamerastrom am neuen Bildfeld; sonst bliebe das Bild schwarz
+  function scanAttach() {
+    if (!scanner.stream || !document.getElementById) return;
+    var video = document.getElementById('scan-video');
+    try { if (video && video.srcObject !== scanner.stream) { video.srcObject = scanner.stream; video.play(); } } catch (e) { /* ohne Bild weiter */ }
+  }
   function stopScan() {
     if (scanner.timer) { clearInterval(scanner.timer); scanner.timer = null; }
     if (scanner.stream) { try { scanner.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* schon beendet */ } scanner.stream = null; }
@@ -1433,12 +1686,13 @@
       video.srcObject = stream;
       video.play();
       scanner.timer = setInterval(function () {
-        det.detect(video).then(function (codes) {
+        var now = document.getElementById('scan-video') || video;   // das Bildfeld kann inzwischen neu gezeichnet sein
+        det.detect(now).then(function (codes) {
           if (st.screen !== 'scan' || !codes || !codes.length) return;
           if (importPayload(codes[0].rawValue)) { stopScan(); go('staffmenu'); }
         }).catch(function () { /* nächster Versuch */ });
       }, 400);
-    }).catch(function () { st.scanErr = true; render(); });
+    }).catch(function () { st.scanErr = 'cam'; render(); });   // Kamera fehlt oder ist nicht erlaubt: eigener Hinweis
   }
 
   // ---------- Vorlesen ----------
@@ -1484,7 +1738,11 @@
   }
   // true = Stimme oder Aufnahmen vorhanden, false = sicher nicht, null = noch unbekannt
   function hasVoice(code) {
-    if (C.AUDIO && C.AUDIO[code]) return true;
+    if (C.AUDIO && own(C.AUDIO, code) && typeof Audio !== 'undefined') return true;
+    return hasDeviceVoice(code);
+  }
+  // nur die Stimme des Geräts, ohne Aufnahmen
+  function hasDeviceVoice(code) {
     if (!('speechSynthesis' in window)) return false;
     if (!voices) return null;
     return !!pickVoice(code);
@@ -1530,17 +1788,66 @@
   function markPlaying(el, on) {
     if (el && el.classList) { if (on) el.classList.add('playing'); else el.classList.remove('playing'); }
   }
-  function playRecorded(id, lang, el) {
-    var src = id && C.AUDIO && C.AUDIO[lang] && C.AUDIO[lang][id];
-    if (!src || typeof Audio === 'undefined') return false;
-    try {
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      var a = new Audio(src);
-      markPlaying(el, true);
-      a.onended = a.onerror = function () { markPlaying(el, false); };
-      a.play();
-      return true;
-    } catch (e) { return false; }
+  // ---------- Aufnahmen (vorbereitet seit v0.10.0; AUDIO in content.js ist noch leer) ----------
+  // AUDIO[sprache][satz] = Pfad einer Aufnahme; AUDIO[sprache][satz + '|f'] = Aufnahme der weiblichen Form.
+  // Ein Stück ist { id, text, lang, mark }: Gibt es zu id eine Aufnahme, wird sie gespielt, sonst liest die Stimme
+  // des Geräts den Text. Zusammengesetzte Sätze (Rückbestätigung mit der Antwort) haben keine id und bleiben bei der
+  // Stimme des Geräts, bis es dafür Teilstücke gibt.
+  var clipNow = null;   // laufende Aufnahme
+  var playEl = null;    // Knopf, an dem die laufende Reihe hängt
+  var playToken = 0;    // jedes neue Vorlesen macht das vorige ungültig
+  function clipOf(p) {
+    var A = p && p.id && C.AUDIO && own(C.AUDIO, p.lang) ? C.AUDIO[p.lang] : null;
+    if (!A || typeof Audio === 'undefined') return null;
+    return (isF() && own(A, p.id + '|f') && A[p.id + '|f']) || (own(A, p.id) && A[p.id]) || null;
+  }
+  function stopClip() {
+    playToken++;
+    if (clipNow) { try { clipNow.onended = clipNow.onerror = null; clipNow.pause(); } catch (e) { /* schon beendet */ } clipNow = null; }
+    if (playEl) { markPlaying(playEl, false); markReading(null, false); playEl = null; }
+  }
+  // Stücke nacheinander: Ohne Aufnahme genau wie bisher (ein Text: speak, mehrere: speakQueue). Mit mindestens einer
+  // Aufnahme läuft die Reihe Stück für Stück; scheitert eine Aufnahme, springt die Stimme des Geräts für dieses Stück ein.
+  function playParts(parts, el) {
+    parts = parts.filter(function (p) { return p && (p.text || clipOf(p)); });
+    if (!parts.some(clipOf)) {
+      if (parts.length === 1 && !parts[0].mark) speak(parts[0].text, parts[0].lang, el); else speakQueue(parts, el);
+      return;
+    }
+    parts = parts.filter(function (p) { return clipOf(p) || hasDeviceVoice(p.lang) !== false; });
+    if (!parts.length) { markMute(el); return; }
+    stopClip();
+    if ('speechSynthesis' in window) { try { stopSpeaking(); } catch (e) { /* ohne Vorlesen weiter */ } }
+    var token = playToken, i = 0;
+    playEl = el || null;
+    markPlaying(el, true);
+    function next() {
+      if (token !== playToken) return;
+      markReading(null, false);
+      if (i >= parts.length) { markPlaying(el, false); playEl = null; return; }
+      var p = parts[i++];
+      markReading(p.mark, true);
+      var src = clipOf(p);
+      if (!src) { voice(p); return; }
+      try {
+        var a = clipNow = new Audio(src);
+        a.onended = function () { if (clipNow === a) clipNow = null; next(); };
+        a.onerror = function () { if (clipNow === a) clipNow = null; if (token === playToken) voice(p); };
+        var pr = a.play();
+        if (pr && pr.then) pr.then(null, function () { if (clipNow === a) { clipNow = null; if (token === playToken) voice(p); } });
+      } catch (e) { clipNow = null; voice(p); }
+    }
+    // ein Stück mit der Stimme des Geräts; ohne Stimme oder ohne Text geht es mit dem nächsten Stück weiter
+    function voice(p) {
+      if (!p.text || !('speechSynthesis' in window) || hasDeviceVoice(p.lang) === false) { next(); return; }
+      try {
+        var u = new SpeechSynthesisUtterance(p.text);
+        setVoice(u, p.lang);
+        u.onend = u.onerror = function () { next(); };
+        window.speechSynthesis.speak(u);
+      } catch (e) { next(); }
+    }
+    next();
   }
   // Laufendes Vorlesen nur abbrechen, wenn wirklich etwas läuft oder wartet. Ein Abbruch ohne Anlass direkt vor dem
   // nächsten Stück ließ Chrome gelegentlich dessen Anfang verschlucken (gemessen am 27.12.2026: „interrupted").
@@ -1551,7 +1858,8 @@
   function speak(text, lang, el) {
     lang = lang || st.pLang;
     if (!text || !('speechSynthesis' in window)) return;
-    if (hasVoice(lang) === false) { markMute(el); return; }
+    if (hasDeviceVoice(lang) === false) { markMute(el); return; }
+    stopClip();
     try {
       stopSpeaking();
       var u = new SpeechSynthesisUtterance(text);
@@ -1565,8 +1873,9 @@
   // Stücke in einer Sprache ohne Stimme entfallen; bleibt nichts übrig, zeigt der Knopf kurz „stumm".
   function speakQueue(parts, el) {
     if (!('speechSynthesis' in window)) return;
-    parts = parts.filter(function (p) { return p.text && hasVoice(p.lang) !== false; });
+    parts = parts.filter(function (p) { return p.text && hasDeviceVoice(p.lang) !== false; });
     if (!parts.length) { markMute(el); return; }
+    stopClip();
     try {
       stopSpeaking();
       markPlaying(el, true);
@@ -1589,8 +1898,14 @@
   }
   // Die Seite vorlesen: die Frage und, wo die Seite Antwortkacheln hat, danach jede Antwort der Reihe nach
   function speakScreen(el) {
-    if (current.readAll && current.readAll.length) speakQueue([{ text: current.speak, lang: st.pLang }].concat(current.readAll), el);
-    else speak(current.speak, st.pLang, el);
+    var all = current.readAll || [];
+    // Gibt es für die Sätze der Seite Aufnahmen, werden sie einzeln gespielt; sonst bleibt der Text ein Stück wie bisher
+    var ids = current.speakIds || [];
+    var head = ids.length && ids.some(function (id) { return clipOf({ id: id, lang: st.pLang }); })
+      ? ids.map(function (id) { return { id: id, text: tp(id), lang: st.pLang }; })
+      : [{ text: current.speak, lang: st.pLang }];
+    if (!all.length && head.length === 1 && !clipOf(head[0])) { speak(current.speak, st.pLang, el); return; }
+    playParts(head.concat(all), el);
   }
   function say(val, el) {
     if (!val) return;
@@ -1599,12 +1914,12 @@
     if (val.indexOf('lang:') === 0) {
       var L = LANG[val.slice(5)];
       // Der Lautsprecher einer Sprachkachel sagt den Namen der Sprache und danach, in dieser Sprache, was zu tun ist
-      if (L && !playRecorded('lang_name', L.code, el)) {
-        speakQueue([{ text: L.name, lang: L.code, mark: L.code }].concat(L.has ? [{ text: look(C.P, 'lang_pick', L.code), lang: L.code, mark: L.code }] : []), el);
+      if (L) {
+        playParts([{ id: 'lang_name', text: L.name, lang: L.code, mark: L.code }].concat(L.has ? [{ id: 'lang_pick', text: look(C.P, 'lang_pick', L.code), lang: L.code, mark: L.code }] : []), el);
       }
       return;
     }
-    if (!playRecorded(val, st.pLang, el)) speak(tp(val), st.pLang, el);
+    playParts([{ id: val, text: tp(val), lang: st.pLang }], el);
   }
 
   // ---------- Darstellung ----------
@@ -1620,9 +1935,13 @@
         (view.noHuman ? '' : '<button class="tool tool-human' + (view.iconHuman ? ' tool-round' : '') + '" data-act="human"' + (view.iconHuman ? ' aria-label="' + P('human_btn') + '"' : '') + '>' +
           ic(fem ? 'woman' : 'person') + (view.iconHuman ? '' : '<span>' + P(fem ? 'women_btn' : 'human_btn') + '</span>') + '</button>') +
         (OWN ? '' : '<button class="tool tool-staff" data-act="' + (view.staffBack ? 'tshow-back' : 'staffmenu') + '" dir="' + sdir + '">' + S('staff_btn') + '</button>') + '</header>' +
-        (view.progress !== undefined ? '<div class="prog" dir="' + pdir() + '"><i style="width:' + Math.round(view.progress * 100) + '%"></i></div>' : '');
+        (view.progress !== undefined ? '<div class="prog" dir="' + pdir() + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(view.progress * 100) + '"><i style="width:' + Math.round(view.progress * 100) + '%"></i></div>' : '');
     } else {
-      var segs = '<div class="segs lang-segs">' + C.STAFF_LANGS.map(function (l) {
+      // Deutsch steht nur in der Leiste, wenn es gerade gilt oder der Browser deutsch ist (für Vorführungen bleibt
+      // es mit ?staff=de erreichbar); für Personal in Saudi-Arabien ist es eine Wahl zu viel
+      var segs = '<div class="segs lang-segs">' + C.STAFF_LANGS.filter(function (l) {
+        return l.code !== 'de' || st.staffLang === 'de' || browserLang() === 'de';
+      }).map(function (l) {
         return '<button class="seg' + (st.staffLang === l.code ? ' on' : '') + '" data-act="staffLang" data-val="' + l.code + '" lang="' + l.code + '" aria-pressed="' + (st.staffLang === l.code) + '">' +
           '<span class="wide">' + esc(l.name) + '</span><span class="narrow">' + esc(l.short) + '</span></button>';
       }).join('') + '</div>';
@@ -1635,18 +1954,45 @@
     var lang = view.patient ? st.pLang : st.staffLang;
     var draftNote = view.patient && LANG[st.pLang].draft ? ' ' + S(LANG[st.pLang].reviewed ? 'draft_banner_reviewed' : 'draft_banner', { lang: langStaff(LANG[st.pLang]) }) : '';
     if (view.patient && st.screen !== 'lang' && hasVoice(st.pLang) === false) draftNote += ' ' + S('no_voice', { lang: langStaff(LANG[st.pLang]) });
-    var dialog = st.dialog ? '<div class="overlay" dir="' + sdir + '"><div class="dialog" role="alertdialog" aria-modal="true"><p>' + S(st.dialog.text) + '</p><div class="actions">' +
+    var dialog = st.dialog ? '<div class="overlay" dir="' + sdir + '"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-text"><p id="dlg-text">' + S(st.dialog.text) + '</p><div class="actions">' +
       btn('secondary', 'dlg-no', S('dlg_cancel')) + btn('danger solid', 'dlg-yes', S(st.dialog.yes)) + '</div></div></div>' : '';
     return '<div class="page ' + (view.patient ? 'page-patient' : 'page-staff') + '">' + top +
       '<main class="screen ' + (view.patient ? 'patient' : 'staff') + ' v-' + st.screen + '" dir="' + dir + '" lang="' + lang + '">' + view.html + '</main></div>' +
-      '<footer class="demo" dir="' + sdir + '">' + S('demo_banner') + draftNote + '</footer>' + dialog;
+      '<footer class="demo" dir="' + sdir + '">' + S('demo_banner') + draftNote + ' <span class="ver" dir="ltr">Sila ' + esc(C.VERSION) + '</span></footer>' + dialog;
   }
 
+  // Woran der Fokus gerade hängt: ein Knopf (über data-act und data-val wiederzufinden) oder die Überschrift der Seite.
+  // Eingabefelder bleiben außen vor; dort zeichnet die App beim Tippen ohnehin nicht neu.
+  function focusKey() {
+    try {
+      var a = document.activeElement;
+      if (!a || !a.getAttribute || !app.contains || !app.contains(a)) return null;
+      if (a.getAttribute('data-act')) return { act: a.getAttribute('data-act'), val: a.getAttribute('data-val') };
+      if (a.tagName === 'H1' || a.tagName === 'MAIN') return { head: true };
+    } catch (e) { /* ohne Fokus weiter */ }
+    return null;
+  }
+  function focusOn(key) {
+    try {
+      var t = null;
+      if (key.head) {
+        t = app.querySelector('main h1') || app.querySelector('main');
+        if (t && t.setAttribute) t.setAttribute('tabindex', '-1');
+      } else {
+        t = app.querySelector('[data-act="' + key.act + '"]' + (key.val === undefined || key.val === null ? '' : '[data-val="' + String(key.val).replace(/["\\]/g, '\\$&') + '"]'));
+      }
+      if (t && t.focus) t.focus({ preventScroll: true });
+    } catch (e) { /* ohne Fokus weiter */ }
+  }
   function render() {
     var fn = VIEWS[st.screen] || VIEWS.home;
+    var keep = focusKey();
     current = fn();
     app.innerHTML = shell(current);
+    if (keep) focusOn(keep);
     document.documentElement.lang = current.patient ? st.pLang : st.staffLang;
+    document.title = ts('doc_title');
+    if (st.screen === 'scan') scanAttach();
     moreHint();
   }
   // Pfeil über der Leiste „Fertig", solange darunter noch Inhalt folgt
@@ -1663,12 +2009,16 @@
   }
 
   function go(screen) {
-    if (st.screen === 'scan' && screen !== 'scan') stopScan();
+    if (st.screen === 'scan' && screen !== 'scan') { stopScan(); scanDraft = ''; }
+    if (screen === 'scan' && st.screen !== 'scan') { st.scanErr = null; scanDraft = ''; }   // ein alter Hinweis bleibt nicht stehen
     // Beim Seitenwechsel: Mikrofon aus, laufendes Vorlesen aus, offene Rückbestätigung im Gespräch sichern
     if (st.rec && screen !== 'q') { try { st.rec.stop(); } catch (e) { /* schon beendet */ } st.rec = null; }
+    stopClip();
     if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) { /* ohne Vorlesen weiter */ } }
     if (st.talk.pend && screen !== 'talk' && screen !== 'tshow') tFlush();
     if (screen !== 'staffmenu') st.notice = null;
+    st.copied = null;
+    if (screen === 'check') countCache();
     if (screen === 'selfcode' && OWN && !ownSaved) saveOwn();
     var prev = st.screen;
     st.screen = screen;
@@ -1786,7 +2136,10 @@
         if (!item) break;
         // Hat das Gerät für diese Sprache keine Stimme, bleibt es stumm (der Knopf zeigt das kurz an).
         // Dann wird der Satz nicht als „gesagt" eingetragen; mit „Der Person zeigen" gilt er als gezeigt.
-        if (item.k === 'say' && hasVoice(st.pLang) !== false) { tLog(v, 'said', null); render(); }
+        if (hasVoice(st.pLang) !== false) {
+          if (item.k === 'say') tLog(v, 'said', null, 'p'); else tAsked(v);
+          render();
+        }
         say(v, app.querySelector('.ph-play[data-val="' + v + '"]'));
         break;
       }
@@ -1808,7 +2161,7 @@
         if (!tItem(v)) break;
         st.talk.show = v; st.sel = [];
         tFlush(v);
-        if (tItem(v).k === 'say') tLog(v, 'said', null);
+        if (tItem(v).k === 'say') tLog(v, 'said', null, 's'); else tAsked(v);
         go('tshow');
         speak(current.speak, st.pLang);
         break;
@@ -1823,12 +2176,13 @@
       case 'scan-start': startScan(); break;
       case 'scan-load': {
         var ta = app.querySelector('[data-field="scanText"]');
+        if (ta) scanDraft = String(ta.value || '').slice(0, 6000);
         if (importPayload(ta ? ta.value : '')) go('staffmenu'); else { st.scanErr = true; render(); }
         break;
       }
       case 'scan-sample': sampleCase(); var code = payload(); st = blank(); importPayload(code); st.sample = true; go('staffmenu'); break;
       case 'print': window.print(); break;
-      case 'export': exportLog(); break;
+      case 'export': if (TEST) exportLog(); break;
       case 'end': askEnd(); break;
       case 'dlg-yes': resetCase(true); break;
       case 'dlg-no': st.dialog = null; render(); break;
@@ -1837,6 +2191,8 @@
       case 'end-now-quiet': if (!st.startedAt || st.sample) resetCase(false); break;
       case 'speak': say('@screen', el); break;
       case 'say': say(v, el); break;
+      case 'copy-check': if (st.screen === 'check') doCopy(); break;
+      case 'copy-summary': if (st.screen === 'summary') doCopy(); break;
       // ----- Auswege aus dem Fehlerbalken -----
       case 'err-menu': if (st.startedAt) { st.menuFrom = null; go('staffmenu'); } else go('home'); break;
       case 'err-reload': if (window.location && window.location.reload) window.location.reload(); break;
@@ -1852,7 +2208,17 @@
       '<button data-act="err-menu">' + S(st.startedAt ? 'err_menu' : 'home_btn') + '</button>' +
       '<button data-act="err-reload">' + S('err_reload') + '</button></div>';
   }
+  // Hilfsmittel (Tastatur, Schalter, Bildschirmleser): Jede Änderung zeichnet die Seite neu, der Fokus ginge dabei
+  // verloren und man stünde wieder am Seitenanfang. Deshalb: nach einem Seitenwechsel auf die Überschrift der neuen
+  // Seite, bei einer Rückfrage auf „Abbrechen", sonst wieder auf den gedrückten Knopf. Ohne Bildlauf.
+  function focusAfter(a, v, before, hadDialog) {
+    if (!app.querySelector) return;
+    if (st.dialog) focusOn({ act: 'dlg-no' });
+    else if (st.screen !== before || hadDialog) focusOn({ head: true });
+    else if (a) focusOn({ act: a, val: v });
+  }
   function run(a, v, el) {
+    var before = st.screen, hadDialog = !!st.dialog;
     try { act(a, v, el); } catch (e) {
       try { if (window.console && window.console.error) window.console.error(e); } catch (x) { /* ohne Konsole weiter */ }
       st.dialog = null;
@@ -1863,6 +2229,8 @@
     }
     if (st.screen !== 'home') guardHistory();
     keepAwake();
+    saveCase();
+    focusAfter(a, v, before, hadDialog);
     applyUpdate();
   }
 
@@ -1932,6 +2300,7 @@
     run(b.getAttribute('data-act'), b.getAttribute('data-val'), b);
   });
   app.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && st.dialog) { e.preventDefault(); run('dlg-no'); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act]:not(button)')) {
       e.preventDefault();
       run(e.target.getAttribute('data-act'), e.target.getAttribute('data-val'));
@@ -1944,6 +2313,7 @@
       var m = document.getElementById('vit-missing');
       if (m) m.innerHTML = missingText();
     }
+    if (t.getAttribute('data-field') === 'scanText') scanDraft = String(t.value || '').slice(0, 6000);
     if (t.getAttribute('data-field') === 'freeText' && st.free) {
       st.free.text = t.value;
       updateFreeDone();
@@ -1956,6 +2326,7 @@
       var j = document.getElementById('qr-json');
       if (j) j.textContent = json;
     }
+    saveCase();   // getippte Werte (Vitalzeichen, Kategorie) überstehen ein Neuladen
   });
 
   // Ein versehentliches Neuladen oder Schließen würde den laufenden Fall löschen: Der Browser fragt dann nach.
@@ -1968,7 +2339,7 @@
     window.addEventListener('storage', function (e) {
       if (OWN || !e || e.key !== 'sila.netvoice') return;
       st.netvoice = e.newValue === '1';
-      if (st.screen === 'home' && !st.dialog) render();
+      if ((st.screen === 'home' || st.screen === 'check') && !st.dialog) render();
     });
     window.addEventListener('popstate', deviceBack);
     // nach dem Aufwachen oder dem Zurückholen des Fensters den Bildschirm wieder wach halten
@@ -2058,7 +2429,7 @@
     function begin(m) { startCase(m); st.staffLang = staffLang; }
     st.staffLang = staffLang;
     if (mode === 'home') return false;
-    if (mode === 'about' || mode === 'poster' || mode === 'scan') { go(mode); return true; }
+    if (mode === 'about' || mode === 'poster' || mode === 'scan' || mode === 'check') { go(mode); return true; }
     if (mode === 'summary') { sampleCase(); st.staffLang = staffLang; go('summary'); return true; }
     if (mode === 'talk' || mode === 'tshow' || mode === 'field') {
       begin(mode === 'field' ? 'field' : 'talk');
@@ -2112,7 +2483,7 @@
       // und nur auf Seiten ohne Eingabefeld, damit nichts Getipptes verloren geht.
       window.speechSynthesis.onvoiceschanged = function () {
         var first = !voices;
-        if (loadVoices() && first && ['home', 'lang', 'tlang', 'talk'].indexOf(st.screen) >= 0 && !st.dialog) render();
+        if (loadVoices() && first && ['home', 'check', 'lang', 'tlang', 'talk'].indexOf(st.screen) >= 0 && !st.dialog) render();
       };
     } catch (e) { /* ohne Stimmenliste weiter */ }
     setTimeout(function () {
@@ -2123,5 +2494,8 @@
   }
   var mode = params.get('demo');
   var savedOwn = OWN && !mode ? loadOwn() : null;
-  if (mode && demo(mode)) { /* Demo-Einstieg gesetzt */ } else if (savedOwn) restoreOwn(savedOwn); else if (OWN) { startCase('self'); go('lang'); } else render();
+  var savedCase = !OWN && !mode ? loadCase() : null;
+  if (!OWN && !mode && !savedCase) clearCase();   // abgelaufen, beschädigt oder von einer anderen Fassung: weg damit
+  if (mode && demo(mode)) { /* Demo-Einstieg gesetzt */ } else if (savedOwn) restoreOwn(savedOwn); else if (OWN) { startCase('self'); go('lang'); }
+  else if (savedCase) restoreCase(savedCase); else render();
 })();

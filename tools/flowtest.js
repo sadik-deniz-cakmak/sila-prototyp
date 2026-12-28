@@ -1,5 +1,5 @@
 /*
- * Sila MVP v0.5 – automatischer Test ohne Browser.
+ * Sila – automatischer Test ohne Browser.
  * Lädt qrcode.js, die Sprachdateien, content.js und app.js in eine Node-VM mit einer kleinen
  * DOM-Attrappe, spielt vollständige Fälle in allen Betriebsarten durch und prüft die Inhalte.
  *
@@ -23,11 +23,14 @@ function ok(cond, msg) {
 }
 const LANG_FILES = fs.readdirSync(path.join(root, 'lang')).filter(f => /^[a-z]{2}\.js$/.test(f)).sort();
 
+// sofort(v): eine Zusage, die sofort eingelöst ist, damit der Test ohne Warten auskommt
+function sofort(v) { return { then(f) { const r = f ? f(v) : v; return r && typeof r.then === 'function' ? r : sofort(r); } }; }
+
 // ---------- DOM-Attrappe ----------
 function boot(opts) {
   opts = opts || {};
   const ctx = { scanText: '', store: opts.store || {}, session: opts.session || {}, win: {}, doc: {}, swl: {}, timers: [] };
-  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => (typeof l === 'string' ? { lang: l } : l)), cancel() {}, speak(u) { ctx.spoken = (ctx.spoken || 0) + 1; (ctx.said = ctx.said || []).push(u && u.text); (ctx.usedVoices = ctx.usedVoices || []).push(u && u.voice ? u.voice.name || u.voice.lang : null); } };
+  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => (typeof l === 'string' ? { lang: l } : l)), cancel() {}, speak(u) { ctx.utter = u; ctx.spoken = (ctx.spoken || 0) + 1; (ctx.said = ctx.said || []).push(u && u.text); (ctx.usedVoices = ctx.usedVoices || []).push(u && u.voice ? u.voice.name || u.voice.lang : null); } };
   const appEl = {
     innerHTML: '', listeners: {},
     addEventListener(t, f) { this.listeners[t] = f; },
@@ -38,15 +41,21 @@ function boot(opts) {
     location: { search: opts.search || '', protocol: opts.protocol || 'file:', origin: 'null', pathname: '/index.html', reload() { ctx.reloads = (ctx.reloads || 0) + 1; } },
     // opts.wake: Gerät, das den Bildschirm wach halten kann (Antwort sofort, damit der Test ohne Warten auskommt)
     // opts.sw: Browser mit Offline-Speicher; controller sagt, ob beim Laden schon eine Fassung die Seite bedient
-    navigator: Object.assign({},
+    // opts.lang: Sprache des Browsers (Voreinstellung Deutsch, weil die meisten Prüfungen deutsche Texte erwarten)
+    navigator: Object.assign({ language: opts.lang || 'de-DE' },
       opts.wake ? { wakeLock: { request() { ctx.wakeReq = (ctx.wakeReq || 0) + 1; const lock = { release() { ctx.wakeRel = (ctx.wakeRel || 0) + 1; } }; return { then(yes) { yes(lock); } }; } } } : {},
+      // opts.clipboard: Browser mit Zwischenablage; der kopierte Text landet in ctx.clip
+      opts.clipboard ? { clipboard: { writeText(t) { ctx.clip = t; return sofort(); } } } : {},
+      // opts.camera: Gerät mit Kamera-Lesen; 'denied' = die Kamera wird nicht freigegeben
+      opts.camera ? { mediaDevices: { getUserMedia: () => ({ then() { return { catch(f) { if (opts.camera === 'denied') f(new Error('NotAllowedError')); } }; } }) } } : {},
       opts.sw ? { serviceWorker: { controller: opts.sw.controller ? {} : null, register: () => new Promise(() => {}), addEventListener(t, f) { ctx.swl[t] = f; } } } : {}),
     // Verlauf des Browsers: zählt nur, wie oft die App einen Eintrag anlegt (opts.history === false: Browser ohne Verlauf)
     history: opts.history === false ? undefined : { pushState() { ctx.pushed = (ctx.pushed || 0) + 1; } },
     localStorage: { getItem: k => (k in ctx.store ? ctx.store[k] : null), setItem: (k, v) => { ctx.store[k] = String(v); } },
     sessionStorage: { getItem: k => (k in ctx.session ? ctx.session[k] : null), setItem: (k, v) => { ctx.session[k] = String(v); }, removeItem: k => { delete ctx.session[k]; } },
-    document: { getElementById: id => (id === 'app' ? appEl : null), documentElement: {}, visibilityState: 'visible', addEventListener(t, f) { ctx.doc[t] = f; } },
+    document: { getElementById: id => (id === 'app' ? appEl : id === 'scan-video' && opts.camera ? {} : null), documentElement: {}, visibilityState: 'visible', addEventListener(t, f) { ctx.doc[t] = f; } },
     scrollTo() {},
+    innerWidth: 1024, innerHeight: 768,
     addEventListener(t, f) { ctx.win[t] = f; },   // Ereignisse des Fensters (z. B. „storage" aus einem anderen Fenster)
     print() { ctx.printed = (ctx.printed || 0) + 1; },
     // ohne opts.timers läuft jeder Zeitgeber sofort (simulierte Dolmetsch-Verbindung sofort „verbunden");
@@ -55,6 +64,19 @@ function boot(opts) {
     clearTimeout: id => { if (id) ctx.timers[id - 1] = null; },
     setInterval: () => 0, clearInterval() {}
   };
+  // opts.caches: Zahl der Dateien im Offline-Speicher dieser Fassung (0 = Speicher nicht eingerichtet)
+  if (opts.caches !== undefined) sandbox.caches = { has: () => sofort(opts.caches > 0), open: () => sofort({ keys: () => sofort(new Array(opts.caches)) }) };
+  if (opts.camera) sandbox.BarcodeDetector = function () {};
+  // opts.audio: Gerät, das Aufnahmen abspielen kann; 'fail' = das Abspielen scheitert. ctx.clips sind die gestarteten Aufnahmen.
+  if (opts.audio) {
+    ctx.clips = [];
+    sandbox.Audio = function (src) {
+      const a = this;
+      a.src = src;
+      a.play = () => { ctx.clips.push(a); return opts.audio === 'fail' ? { then(yes, no) { if (no) no(new Error('NotSupportedError')); } } : undefined; };
+      a.pause = () => { a.paused = true; };
+    };
+  }
   // Vorlesen gibt es in der Attrappe nur, wenn der Test Stimmen vorgibt (opts.voices)
   if (opts.speech) { sandbox.speechSynthesis = opts.speech; sandbox.SpeechSynthesisUtterance = function (t) { this.text = t; }; }
   sandbox.window = sandbox;
@@ -254,7 +276,8 @@ steps.forEach(([expect, act, val], i) => {
   click(act, val);
 });
 has('Thank you. The staff will now look at your answers.', 'Abschluss Patientenseite');
-has('Gespräch fortsetzen', 'Abschluss: Gespräch im selben Fall möglich');
+has('Gespräch beginnen', 'Abschluss: Gespräch im selben Fall möglich (noch keins geführt: „beginnen")');
+hasNot('Gespräch fortsetzen', 'Abschluss: ohne bisheriges Gespräch steht nicht „fortsetzen" da');
 click('go', 'vitals');
 has('Es fehlen Pflichtwerte', 'Vitalzeichen-Erinnerung');
 has('Sila schlägt keine Triage-Kategorie vor', 'Hinweis keine Kategorie (Vitalzeichen)');
@@ -960,23 +983,29 @@ click('end'); click('dlg-yes');
     ctx.click('to-summary'); ctx.click('end'); ctx.click('dlg-yes');
     return stimme;
   };
+  // der Schalter steht seit v0.10.0 im Gerätecheck; schalten heißt: Gerätecheck öffnen, umstellen, zurück zur Startseite
+  const schalten = ctx => { ctx.click('go', 'check'); ctx.click('toggle', 'netvoice'); ctx.click('go', 'home'); };
   const N1 = boot({ voices: stimmen });
   N1.has('2 von 10 Sprachen', 'ohne Schalter: nur Deutsch und Englisch gelten als vorhanden (lokale Stimmen)');
-  N1.has('data-act="toggle" data-val="netvoice"', 'Startseite: Schalter „Stimmen aus dem Netz zulassen"');
-  N1.has(escHtml(C.S.netvoice.de), 'Startseite: Beschriftung des Schalters');
+  N1.hasNot('data-act="toggle" data-val="netvoice"', 'Startseite: der Schalter für Stimmen aus dem Netz steht nicht mehr hier');
+  N1.has('data-act="go" data-val="check"', 'Startseite: Weg zum Gerätecheck');
+  N1.click('go', 'check');
+  N1.has('data-act="toggle" data-val="netvoice"', 'Gerätecheck: Schalter „Stimmen aus dem Netz zulassen"');
+  N1.has(escHtml(C.S.netvoice.de), 'Gerätecheck: Beschriftung des Schalters');
+  N1.click('go', 'home');
   ok(sagen(N1, 'de') === 'Lokal Deutsch', 'ohne Schalter: Deutsch liest die lokale Standardstimme, nicht die aus dem Netz');
   ok(sagen(N1, 'en') === 'Lokal Englisch US', 'ohne Schalter: Englisch liest die lokale Stimme, auch wenn sie amerikanisch ist');
   ok(sagen(N1, 'fr') === null, 'ohne Schalter: Französisch bleibt still, weil es nur eine Stimme aus dem Netz gibt');
   ok(!('sila.netvoice' in N1.store), 'ohne Schalter: nichts gespeichert');
   // Schalter an: die am besten klingende Stimme, auch aus dem Netz
-  N1.click('toggle', 'netvoice');
+  schalten(N1);
   N1.has('3 von 10 Sprachen', 'mit Schalter: Französisch zählt dazu');
   ok(N1.store['sila.netvoice'] === '1', 'mit Schalter: Einstellung des Geräts gespeichert');
   ok(sagen(N1, 'de') === 'Netz Deutsch Google', 'mit Schalter: Deutsch liest die Stimme aus dem Netz');
   ok(sagen(N1, 'en') === 'Netz Englisch UK Google', 'mit Schalter: Englisch liest die britische Stimme aus dem Netz');
   ok(sagen(N1, 'fr') === 'Netz Französisch Google', 'mit Schalter: Französisch wird vorgelesen');
   // Schalter wieder aus: zurück zu den lokalen Stimmen
-  N1.click('toggle', 'netvoice');
+  schalten(N1);
   ok(sagen(N1, 'de') === 'Lokal Deutsch', 'Schalter wieder aus: Deutsch liest wieder lokal');
   // eigenes Handy: der Schalter wirkt dort nicht, auch wenn er auf dem Gerät gespeichert wäre
   const N2 = boot({ voices: stimmen, search: '?self=1', store: { 'sila.netvoice': '1' } });
@@ -996,7 +1025,9 @@ click('end'); click('dlg-yes');
   ];
   const letzte = ctx => ctx.usedVoices[ctx.usedVoices.length - 1];
   const L1 = boot({ voices: stimmen });
-  L1.has('class="voicelist"', 'Startseite: Liste der Stimmen');
+  L1.hasNot('class="voicelist"', 'Startseite: die Liste der Stimmen steht nicht mehr hier');
+  L1.click('go', 'check');
+  L1.has('class="voicelist"', 'Gerätecheck: Liste der Stimmen');
   L1.has('<bdi>Lokal Deutsch</bdi> · ' + C.S.voice_local.de, 'ohne Schalter: Deutsch nennt die lokale Stimme und wo sie läuft');
   L1.hasNot('Netz Deutsch Google', 'ohne Schalter: die Stimme aus dem Netz steht nicht in der Liste');
   L1.has('data-act="say" data-val="lang:de"', 'ohne Schalter: Hörprobe für Deutsch');
@@ -1014,26 +1045,33 @@ click('end'); click('dlg-yes');
   L1.click('say', 'lang:fr');
   ok(letzte(L1) === 'Netz Französisch Google', 'Hörprobe mit Schalter: Französisch');
   // die Hörprobe beginnt keinen Fall
-  L1.has('data-act="new-self"', 'nach der Hörprobe weiter auf der Startseite');
+  L1.has(escHtml(C.S.check_title.de) + '</h1>', 'nach der Hörprobe weiter im Gerätecheck');
+  L1.click('go', 'home');
+  L1.has('data-act="new-self"', 'vom Gerätecheck zurück zur Startseite');
   // Namen der Stimmen: Zusatz des Systems entfällt, fremde Zeichen werden maskiert
   const L2 = boot({ voices: [{ name: 'Microsoft Hedda - German (Germany)', lang: 'de-DE', localService: true }] });
+  L2.click('go', 'check');
   L2.has('<bdi>Microsoft Hedda</bdi>', 'Name der Stimme ohne den Zusatz des Systems');
   L2.hasNot('German (Germany)', 'Zusatz des Systems steht nicht in der Liste');
   const L3 = boot({ voices: [{ name: '<img src=x onerror=1>', lang: 'de-DE', localService: true }] });
+  L3.click('go', 'check');
   L3.hasNot('<img src=x', 'Name der Stimme wird maskiert');
   L3.has('&lt;img src=x', 'maskierter Name steht da');
   // Stimme ohne Namen: das Sprachkürzel
-  boot({ voices: ['de-DE'] }).has('<bdi>de-DE</bdi>', 'Stimme ohne Namen: Sprachkürzel');
+  const imCheck = o => { const x = boot(o); x.click('go', 'check'); return x; };
+  imCheck({ voices: ['de-DE'] }).has('<bdi>de-DE</bdi>', 'Stimme ohne Namen: Sprachkürzel');
   // unbekannte Lage oder kein Vorlesen: keine Liste
-  boot({ voices: [] }).hasNot('class="voicelist"', 'unbekannte Lage: keine Liste');
-  boot().hasNot('class="voicelist"', 'Gerät ohne Vorlesen: keine Liste');
+  imCheck({ voices: [] }).hasNot('class="voicelist"', 'unbekannte Lage: keine Liste');
+  imCheck().hasNot('class="voicelist"', 'Gerät ohne Vorlesen: keine Liste');
   // Schalter in einem anderen Fenster umgestellt: dieses Fenster zieht sofort nach, auch mitten im Fall
   // (der Browser hat den neuen Wert dann schon im gemeinsamen Speicher; die Attrappe setzt ihn deshalb mit)
   const L4 = boot({ voices: stimmen });
   const fremd = (ctx, k, v) => { ctx.store[k] = v; ctx.fire('storage', { key: k, newValue: v }); };
+  L4.click('go', 'check');
   fremd(L4, 'sila.netvoice', '1');
-  L4.has('<bdi>Netz Deutsch Google</bdi>', 'anderes Fenster schaltet ein: Startseite zeigt die neue Stimme');
+  L4.has('<bdi>Netz Deutsch Google</bdi>', 'anderes Fenster schaltet ein: Gerätecheck zeigt die neue Stimme');
   L4.has('data-act="toggle" data-val="netvoice" aria-pressed="true"', 'anderes Fenster schaltet ein: Schalter steht auf An');
+  L4.click('go', 'home');
   L4.click('new-talk'); L4.click('lang', 'de');
   L4.click('tplay', 't_hello');
   ok(letzte(L4) === 'Netz Deutsch Google', 'anderes Fenster schaltet ein: der Fall liest mit der Stimme aus dem Netz');
@@ -1226,6 +1264,500 @@ click('end'); click('dlg-yes');
   ok(!W2.wakeReq, 'Wachhalten: nicht auf dem eigenen Handy');
 }
 
+// ---------- 6l. Erster Eindruck: Startsprache, Sprachleiste, Startseite, Wortlaut (seit v0.10.0) ----------
+{
+  const startseite = { ar: 'data-act="staffLang" data-val="ar" lang="ar" aria-pressed="true"', en: 'data-act="staffLang" data-val="en" lang="en" aria-pressed="true"', de: 'data-act="staffLang" data-val="de" lang="de" aria-pressed="true"' };
+  // Startsprache des Personals nach der Sprache des Browsers
+  boot({ lang: 'ar-SA' }).has(startseite.ar, 'Startsprache: arabischer Browser beginnt auf Arabisch');
+  boot({ lang: 'en-US' }).has(startseite.en, 'Startsprache: englischer Browser beginnt auf Englisch');
+  boot({ lang: 'fr-FR' }).has(startseite.en, 'Startsprache: jede andere Sprache beginnt auf Englisch');
+  boot({ lang: 'ur-PK' }).has(startseite.en, 'Startsprache: Urdu im Browser beginnt auf Englisch (keine Sprache des Personals)');
+  boot({ lang: 'de-AT' }).has(startseite.de, 'Startsprache: deutscher Browser beginnt auf Deutsch');
+  boot({ lang: 'ar-SA', store: { 'sila.staffLang': 'en' } }).has(startseite.en, 'Startsprache: eine frühere Wahl geht dem Browser vor');
+  boot({ lang: 'ar-SA', search: '?staff=de' }).has(startseite.de, 'Startsprache: die Angabe in der Adresse geht allem vor');
+  // die Wahl bleibt über den Fall hinaus
+  const E = boot({ lang: 'en-US' });
+  E.click('new-talk'); E.click('lang', 'ur'); E.click('to-summary'); E.click('end'); E.click('dlg-yes');
+  E.has(startseite.en, 'Startsprache: nach dem Fall weiter Englisch');
+  // Deutsch steht nur in der Sprachleiste, wenn es gilt oder der Browser deutsch ist
+  E.hasNot('data-act="staffLang" data-val="de"', 'Sprachleiste: kein Deutsch bei englischem Browser');
+  boot({ lang: 'ar-SA' }).hasNot('data-act="staffLang" data-val="de"', 'Sprachleiste: kein Deutsch bei arabischem Browser');
+  boot({ lang: 'ar-SA', search: '?staff=de' }).has('data-act="staffLang" data-val="de"', 'Sprachleiste: Deutsch, wenn die Adresse es verlangt');
+  boot({ lang: 'en-US', store: { 'sila.staffLang': 'de' } }).has('data-act="staffLang" data-val="de"', 'Sprachleiste: Deutsch, wenn es früher gewählt wurde');
+  boot().has('data-act="staffLang" data-val="de"', 'Sprachleiste: Deutsch bei deutschem Browser');
+  const E2 = boot({ lang: 'en-US' });
+  E2.click('staffLang', 'ar');
+  E2.has(startseite.ar, 'Sprachleiste: Wechsel auf Arabisch');
+  E2.has('data-act="staffLang" data-val="en"', 'Sprachleiste: Englisch bleibt wählbar');
+  // Seitentitel in der Sprache des Personals
+  ok(boot({ lang: 'en-US' }).sandbox.document.title === C.S.doc_title.en, 'Seitentitel auf Englisch');
+  ok(boot().sandbox.document.title === C.S.doc_title.de, 'Seitentitel auf Deutsch');
+  // Startseite: zwei große Karten für die Notaufnahme; das Satzbuch steht unter „Weiteres"
+  const H0 = boot();
+  ok(H0.html().split('class="mode"').length === 3, 'Startseite: zwei große Karten (Selbstauskunft, Gespräch)');
+  H0.has('class="navrow" data-act="new-field"', 'Startseite: Satzbuch für Freiwillige unter „Weiteres"');
+  H0.has(escHtml(C.S.row_field.de), 'Startseite: Beschriftung des Satzbuchs');
+  H0.click('new-field'); H0.click('lang', 'ur');
+  H0.has(escHtml(C.S.t_field_note.de), 'Satzbuch für Freiwillige lässt sich weiter starten');
+  // Wortlaut: „Gespräch beginnen", solange keins geführt wurde, danach „fortsetzen"
+  const G = boot();
+  G.click('new-talk'); G.click('lang', 'de'); G.click('staffmenu'); G.click('go', 'vitals');
+  G.has(escHtml(C.S.to_talk_start.de), 'Vitalzeichen ohne bisheriges Gespräch: „Gespräch beginnen"');
+  G.click('to-talk'); G.click('tans', 't_understand|yes'); G.click('staffmenu'); G.click('go', 'vitals');
+  G.has(escHtml(C.S.to_talk.de), 'Vitalzeichen nach einer Antwort im Gespräch: „Gespräch fortsetzen"');
+  // „Über Sila": die rückbestätigten Angaben stimmen mit der Liste der Sicherheitsfragen überein
+  ok(!/fasting|Fasten/.test(C.S.ab_7x.en + C.S.ab_7x.de) && /conditions/.test(C.S.ab_7x.en) && /Vorerkrankungen/.test(C.S.ab_7x.de), '„Über Sila" nennt Vorerkrankungen und nicht mehr das Fasten als rückbestätigt');
+  ok(Object.keys(C.Q).filter(k => C.Q[k].safety).join() === 'allergy,allergy_what,meds,meds_what,cond,preg', 'rückbestätigt werden Allergien, Medikamente, Vorerkrankungen und Schwangerschaft (passt zu „Über Sila")');
+  // ein Wort je Sache: in den Texten für das Personal heißt es „Sätze", nicht „Phrasen" („Satzbuch" bleibt)
+  const phr = Object.keys(C.S).filter(k => /\bPhrasen\b/.test(C.S[k].de) || /\bphrases\b/i.test(C.S[k].en));
+  ok(phr.length === 0, 'Texte für das Personal ohne „Phrasen"/„phrases": ' + phr.join(', '));
+}
+
+// ---------- 6m. Fassung sichtbar, Gerätecheck, Kopie als Text (seit v0.10.0) ----------
+{
+  const stimmen = [{ name: 'Lokal Deutsch', lang: 'de-DE', localService: true, default: true }, { name: 'Netz Französisch Google', lang: 'fr-FR', localService: false }];
+  const ver = '<span class="ver" dir="ltr">Sila ' + C.VERSION + '</span>';
+  const K = boot({ voices: stimmen, clipboard: true, caches: 45 });
+  K.has(ver, 'Fassung in der Fußzeile der Startseite');
+  K.click('go', 'check');
+  K.has(escHtml(C.S.check_title.de) + '</h1>', 'Gerätecheck öffnet sich');
+  K.has('>Sila ' + C.VERSION + '</span>', 'Gerätecheck nennt die Fassung');
+  K.has('bereit: 45 Dateien dieser Fassung im Speicher', 'Gerätecheck: Zahl der Dateien im Offline-Speicher');
+  K.has(escHtml(C.S.check_camera.de), 'Gerätecheck: Zeile zum Lesen mit der Kamera');
+  K.has(escHtml(C.S.check_no.de), 'Gerätecheck: ohne Kamera-Lesen steht „nicht möglich"');
+  K.has('1024 × 768', 'Gerätecheck: Bildschirmmaße');
+  K.has('1 von 10 Sprachen', 'Gerätecheck: Stand der Stimmen');
+  ok(K.html().split('<strong>' + escHtml(C.S.voices.de) + '</strong>').length === 2, 'Gerätecheck: Der Stand der Stimmen steht einmal da, nicht doppelt');
+  K.hasNot(escHtml(C.S.copied.de), 'Gerätecheck: vor dem Kopieren keine Meldung');
+  K.click('copy-check');
+  ok(typeof K.clip === 'string' && K.clip.indexOf(C.S.version_lbl.de + ': Sila ' + C.VERSION) === 0, 'Gerätecheck kopieren: beginnt mit der Fassung');
+  ok(/Offline-Speicher: bereit: 45 Dateien/.test(K.clip) && /Deutsch: Lokal Deutsch \(auf dem Gerät\)/.test(K.clip) && /Urdu[^\n]*: –/.test(K.clip), 'Gerätecheck kopieren: Offline-Stand und Stimme je Sprache');
+  ok(!/[<>]/.test(K.clip) && !/&[a-z]+;/.test(K.clip), 'Gerätecheck kopieren: reiner Text ohne HTML');
+  K.has(escHtml(C.S.copied.de), 'Gerätecheck: Meldung nach dem Kopieren');
+  K.click('toggle', 'netvoice');
+  K.has('2 von 10 Sprachen', 'Gerätecheck: Schalter wirkt auf den Stand der Stimmen');
+  K.click('go', 'home'); K.click('go', 'check');
+  K.hasNot(escHtml(C.S.copied.de), 'Gerätecheck: Meldung verschwindet beim Seitenwechsel');
+  // Offline-Speicher nicht eingerichtet, Browser ohne Speicher, Browser ohne Zwischenablage
+  const K0 = boot({ caches: 0 }); K0.click('go', 'check');
+  K0.has(escHtml(C.S.check_offline_none.de), 'Gerätecheck: Speicher nicht eingerichtet');
+  const K1 = boot(); K1.click('go', 'check');
+  K1.has(escHtml(C.S.persist_na.de), 'Gerätecheck: Browser ohne Offline-Speicher');
+  K1.click('copy-check');
+  K1.has(escHtml(C.S.copy_failed.de), 'Gerätecheck: ohne Zwischenablage eine ehrliche Meldung');
+  // Seiten der Person tragen die Fassung ebenfalls
+  const KP = boot(); KP.click('new-self');
+  KP.has(ver, 'Fassung in der Fußzeile der Seiten der Person');
+
+  // Übergabe: Datum, Fassung und Kopie als Text
+  const U = boot({ clipboard: true });
+  U.click('new-self'); U.click('lang', 'de'); U.click('langconfirm', 'yes'); U.click('consent', 'yes'); U.click('sex', 'f');
+  U.click('sym', 'sym_heat'); U.click('sym-done'); U.click('ans', 'on_hour'); U.click('staffmenu'); U.click('to-summary');
+  ok(/<dt>Beginn und Dauer<\/dt><dd>\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} · /.test(U.html()), 'Übergabe: Zeile „Beginn und Dauer" trägt das Datum');
+  U.has('<dt>' + C.S.version_lbl.de + '</dt><dd>Sila ' + C.VERSION + '</dd>', 'Übergabe nennt die Fassung');
+  U.has('data-act="copy-summary"', 'Übergabe: Knopf „Als Text kopieren"');
+  U.click('copy-summary');
+  const t = U.clip || '';
+  ok(t.indexOf(C.S.summary_title.de) === 0 && /Fall [A-Z]{2}\d{2}/.test(t.split('\n')[0]), 'Übergabe kopieren: erste Zeile mit Titel und Fall-Code');
+  ok(t.indexOf(C.S.sum_main.de + ': ' + C.P.sym_heat.de) > 0, 'Übergabe kopieren: Hauptproblem');
+  ok(t.indexOf(C.S.sum_open.de) > 0 && /\n- Selbstauskunft nicht abgeschlossen/.test(t), 'Übergabe kopieren: „Noch zu klären" als Aufzählung');
+  ok(/\nBeginn: vor weniger als einer Stunde|\n[^\n]*: [^\n]*Stunde/.test(t), 'Übergabe kopieren: Antworten als „Bezeichnung: Wert"');
+  ok(t.indexOf(C.S.version_lbl.de + ': Sila ' + C.VERSION) > 0, 'Übergabe kopieren: Fassung');
+  ok(!/[<>]/.test(t) && !/&[a-z#0-9]+;/.test(t) && !/\n{3,}/.test(t), 'Übergabe kopieren: reiner Text ohne HTML und ohne Leerzeilen-Haufen');
+  ok(t.indexOf(C.S.sum_note.de) > 0, 'Übergabe kopieren: Hinweis „Demo, nicht validiert" steht am Ende');
+  U.has(escHtml(C.S.copied_sum.de), 'Übergabe: Meldung nach dem Kopieren nennt die Gesundheitsangaben');
+  U.click('go', 'vitals'); U.click('staffmenu'); U.click('to-summary');
+  U.hasNot(escHtml(C.S.copied_sum.de), 'Übergabe: Meldung verschwindet beim Seitenwechsel');
+  // Kopie auf Arabisch: gleiche Stücke in der Sprache des Personals
+  const UA = boot({ clipboard: true, search: '?staff=ar' });
+  UA.click('sample'); UA.click('copy-summary');
+  ok((UA.clip || '').indexOf(C.S.summary_title.ar) === 0 && UA.clip.indexOf('HK47') > 0, 'Übergabe kopieren auf Arabisch: Titel und Fall-Code');
+
+  // Die Fassung steht nur in content.js: keine zweite, abweichende Angabe in anderen Dateien
+  for (const f of ['index.html', 'manifest.webmanifest']) {
+    ok(!/\bv\d+\.\d+/.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' nennt keine eigene Fassungsnummer');
+  }
+  for (const f of ['app.js', 'content.js', 'styles.css', 'tools/flowtest.js']) {
+    ok(!/\bv\d+\.\d+/.test(fs.readFileSync(path.join(root, f), 'utf8').split('\n').slice(0, 3).join('\n')), 'Kopf von ' + f + ' nennt keine eigene Fassungsnummer');
+  }
+}
+
+// ---------- 6n. Der laufende Fall übersteht ein Neuladen (seit v0.10.0) ----------
+{
+  const gesichert = ctx => (ctx.session['sila.case'] ? JSON.parse(ctx.session['sila.case']) : null);
+  // neuladen: dieselbe Sitzung (dasselbe Fenster), neue Seite
+  const neuladen = (ctx, extra) => boot(Object.assign({ session: ctx.session, store: ctx.store }, extra || {}));
+  const R = boot();
+  ok(!gesichert(R), 'Startseite: nichts gesichert');
+  R.click('new-self');
+  ok(gesichert(R) && gesichert(R).st.screen === 'lang', 'Fall begonnen: gesichert');
+  R.click('lang', 'de'); R.click('langconfirm', 'yes'); R.click('consent', 'yes'); R.click('sex', 'f');
+  R.click('sym', 'sym_heat'); R.click('sym-done'); R.click('ans', 'on_hour');
+  const frage = R.html();
+  const code = (frage.match(/Fall ([A-Z]{2}\d{2})/) || [])[1] || gesichert(R).st.code;
+  // Neuladen mitten in der Selbstauskunft: dieselbe Frage, dieselben Angaben
+  const R2 = neuladen(R);
+  ok(R2.html() === frage, 'Neuladen mitten in der Selbstauskunft: dieselbe Seite steht wieder da');
+  R2.click('staffmenu'); R2.click('to-summary');
+  R2.has('Fall ' + code, 'nach dem Neuladen: derselbe Fall-Code');
+  R2.has(escHtml(C.P.on_hour.de), 'nach dem Neuladen: die Antwort von vorher steht in der Übergabe');
+  R2.has('<dt>' + C.S.sum_restored.de + '</dt><dd>1 Mal', 'Übergabe vermerkt das Neuladen');
+  // zweites Neuladen auf der Übergabe: zählt weiter
+  const R3 = neuladen(R2);
+  R3.has('<dt>' + C.S.sum_restored.de + '</dt><dd>2 Mal', 'zweites Neuladen: Zähler steht auf 2');
+  R3.has(escHtml(C.S.summary_title.de), 'Neuladen auf der Übergabe: Übergabe steht wieder da');
+  // getippte Vitalzeichen überstehen das Neuladen
+  R3.click('go', 'vitals'); R3.type('data-vital', 'temp', '38.4');
+  const R4 = neuladen(R3);
+  R4.has('value="38.4"', 'Neuladen bei den Vitalzeichen: getippter Wert steht wieder da');
+  // offene Rückbestätigung übersteht das Neuladen
+  const B = boot();
+  B.click('new-self'); B.click('lang', 'de'); B.click('langconfirm', 'yes'); B.click('consent', 'yes'); B.click('sex', 'm');
+  B.click('sym', 'sym_other'); B.click('sym-done');
+  let guard = 0;
+  while (B.html().indexOf('Haben Sie eine Allergie') < 0 && guard++ < 40) {
+    const m = B.html().match(/data-act="(ans|info-ok|free-skip)"(?: data-val="([^"]*)")?/);
+    if (!m) { B.click('sel', 'unknown'); B.click('sel-done'); } else B.click(m[1], m[2]);
+  }
+  B.click('ans', 'yes');
+  B.has('Ihre Antwort: Ja. Stimmt das?', 'Rückbestätigung offen');
+  const pend = B.html();
+  const B2 = neuladen(B);
+  ok(B2.html() === pend, 'Neuladen in der Rückbestätigung: dieselbe Rückfrage steht wieder da');
+  B2.click('confirm', 'yes');
+  B2.hasNot('Ihre Antwort: Ja. Stimmt das?', 'nach dem Neuladen lässt sich die Rückbestätigung beantworten');
+  // Fall beenden löscht die Sicherung
+  R4.click('staffmenu'); R4.click('end'); R4.click('dlg-yes');
+  ok(!gesichert(R4), '„Fall beenden" löscht den gesicherten Fall');
+  neuladen(R4).has('data-act="new-self"', 'nach „Fall beenden" und Neuladen: Startseite');
+  // nach 60 Minuten ohne Tipp verfällt die Sicherung
+  const alt = boot(); alt.click('new-talk'); alt.click('lang', 'ur'); alt.click('tans', 't_understand|yes');
+  const o = gesichert(alt); o.at = Date.now() - 61 * 60 * 1000; alt.session['sila.case'] = JSON.stringify(o);
+  const alt2 = neuladen(alt);
+  alt2.has('data-act="new-self"', 'gesicherter Fall älter als 60 Minuten: Startseite');
+  ok(!gesichert(alt2), 'gesicherter Fall älter als 60 Minuten: gelöscht');
+  o.at = Date.now() - 59 * 60 * 1000; alt.session['sila.case'] = JSON.stringify(o);
+  neuladen(alt).has('data-act="tplay"', 'gesicherter Fall jünger als 60 Minuten: wird fortgesetzt');
+  // beschädigt, fremde Fassung, unbekannte Seite, fremde Felder: nie ein Fehler, immer die Startseite
+  const fremde = [
+    ['beschädigt', '{"v":'],
+    ['kein Objekt', '"abc"'],
+    ['andere Fassungsreihe', JSON.stringify(Object.assign({}, o, { at: Date.now(), v: '0.0.1' }))],
+    ['Fassung ohne drei Zahlen', JSON.stringify(Object.assign({}, o, { at: Date.now(), v: C.VERSION.split('.').slice(0, 2).join('.') }))],
+    ['unbekannte Seite', JSON.stringify(Object.assign({}, o, { at: Date.now(), st: Object.assign({}, o.st, { screen: 'gibtsnicht' }) }))],
+    ['falscher Fall-Code', JSON.stringify(Object.assign({}, o, { at: Date.now(), st: Object.assign({}, o.st, { code: '<b>x</b>' }) }))],
+    ['unbekannte Sprache', JSON.stringify(Object.assign({}, o, { at: Date.now(), st: Object.assign({}, o.st, { selLang: 'xx' }) }))],
+    ['Zeit in der Zukunft', JSON.stringify(Object.assign({}, o, { at: Date.now() + 3600000 }))]
+  ];
+  for (const [was, text] of fremde) {
+    const x = boot({ session: { 'sila.case': text } });
+    x.has('data-act="new-self"', 'gesicherter Fall ' + was + ': Startseite');
+    x.hasNot('class="failbar"', 'gesicherter Fall ' + was + ': kein Fehler');
+    ok(!x.session['sila.case'], 'gesicherter Fall ' + was + ': gelöscht');
+  }
+  // kleine neue Fassung derselben Reihe (im Hintergrund übernommen, dann neu geladen): Der Fall bleibt
+  const reihe = C.VERSION.split('.');
+  const nachbar = JSON.stringify(Object.assign({}, o, { at: Date.now(), v: reihe[0] + '.' + reihe[1] + '.' + (Number(reihe[2]) + 7) }));
+  boot({ session: { 'sila.case': nachbar } }).has('data-act="tplay"', 'gesicherter Fall aus derselben Fassungsreihe: wird fortgesetzt');
+  // ein fremdes Feld im gesicherten Fall wird nicht übernommen
+  const mit = JSON.parse(JSON.stringify(Object.assign({}, o, { at: Date.now() })));
+  mit.st.fremdesFeld = '<script>x</script>';
+  const M2 = boot({ session: { 'sila.case': JSON.stringify(mit) } });
+  M2.has('data-act="tplay"', 'gesicherter Fall mit fremdem Feld: wird fortgesetzt');
+  ok(!('fremdesFeld' in gesichert(M2).st), 'gesicherter Fall: ein fremdes Feld wird nicht übernommen');
+  // nicht gesichert werden: Beispielfall, Satzbuch für Helfer, Schauseiten, eigenes Handy
+  const S1 = boot(); S1.click('sample');
+  ok(!gesichert(S1), 'Beispielfall: nicht gesichert');
+  const S2 = boot(); S2.click('new-field'); S2.click('lang', 'ur');
+  ok(!gesichert(S2), 'Satzbuch für Helfer: nicht gesichert (keine Falldaten)');
+  const S3 = boot({ search: '?demo=q&q=age&lang=de' }); S3.click('ans', 'age_65');
+  ok(!gesichert(S3), 'Schauseite: nicht gesichert');
+  const S4 = boot({ search: '?self=1' }); S4.click('lang', 'de'); S4.click('langconfirm', 'yes');
+  ok(!gesichert(S4), 'eigenes Handy: kein gesicherter Fall unter diesem Schlüssel');
+  // eine Schauseite setzt keinen gesicherten Fall fort und löscht ihn auch nicht
+  const D1 = boot(); D1.click('new-talk'); D1.click('lang', 'de'); D1.click('tans', 't_understand|yes');
+  const D2 = neuladen(D1, { search: '?demo=home' });
+  D2.has('data-act="new-self"', 'Schauseite: zeigt die Startseite, nicht den gesicherten Fall');
+  // die Sprache des Personals und der Frauenbereich des Falls bleiben
+  const F1 = boot({ store: { 'sila.women': '1' }, search: '?staff=en' });
+  F1.click('new-self'); F1.click('lang', 'ur'); F1.click('langconfirm', 'yes');
+  const F2 = neuladen(F1, { search: '?staff=en' });
+  F2.click('staffmenu'); F2.click('to-summary');
+  F2.has(escHtml(C.S.summary_title.en), 'nach dem Neuladen: Sprache des Personals bleibt');
+  F2.has(escHtml(C.S.sum_women.en), 'nach dem Neuladen: Frauenbereich des Falls bleibt');
+}
+
+// ---------- 6o. Gespräch und Übergabe sagen genauer, was geschah (seit v0.10.0) ----------
+{
+  const alle = C.LANGS.map(l => l.bcp);
+  const offen = escHtml(C.S.t_asked_noans.de);
+  // Frage abgespielt, keine Antwort getippt: Karte und Übergabe sagen es
+  const Q1 = boot({ voices: alle });
+  Q1.click('new-talk'); Q1.click('lang', 'ur');
+  Q1.hasNot(offen, 'Gespräch: vor dem Abspielen kein Vermerk');
+  Q1.click('tplay', 't_understand');
+  Q1.has('class="askedmark">' + offen, 'Gespräch: abgespielte Frage ohne Antwort trägt den Vermerk an der Karte');
+  Q1.click('tplay', 't_understand');
+  ok(Q1.html().split('class="askedmark"').length === 2, 'Gespräch: zweimal abgespielt, ein Vermerk');
+  Q1.click('to-summary');
+  Q1.has('<li>' + escHtml(C.P.t_understand.de) + ' ' + offen + '</li>', 'Übergabe: abgespielte Frage ohne Antwort steht unter „Noch zu klären"');
+  Q1.click('to-talk'); Q1.click('tans', 't_understand|yes');
+  Q1.hasNot(offen, 'Gespräch: mit getippter Antwort verschwindet der Vermerk');
+  Q1.click('to-summary');
+  Q1.hasNot(offen, 'Übergabe: mit getippter Antwort kein offener Punkt mehr');
+  Q1.click('to-talk'); Q1.click('tans', 't_understand|yes');
+  Q1.has('class="askedmark">' + offen, 'Gespräch: Antwort zurückgenommen, der Vermerk steht wieder da');
+  // ein Satz ohne Antwort (kein Fragesatz) bekommt den Vermerk nie
+  Q1.click('tplay', 't_hello');
+  ok(Q1.html().split('class="askedmark"').length === 2, 'Gespräch: ein Satz ohne Antwort zählt nicht als offene Frage');
+  // Gerät ohne Stimme: Abspielen fragt nichts, Zeigen schon
+  const Q2 = boot({ voices: ['de-DE'] });
+  Q2.click('new-talk'); Q2.click('lang', 'ur');
+  Q2.has('class="ph ph-mute"', 'Gespräch ohne Stimme: Karten zeigen „Der Person zeigen" als Hauptknopf');
+  Q2.click('tplay', 't_understand');
+  Q2.hasNot(offen, 'Gespräch ohne Stimme: stummes Abspielen gilt nicht als gefragt');
+  Q2.click('tshow', 't_understand'); Q2.click('tshow-back');
+  Q2.has('class="askedmark">' + offen, 'Gespräch ohne Stimme: gezeigte Frage ohne Antwort trägt den Vermerk');
+  const Q3 = boot({ voices: alle }); Q3.click('new-talk'); Q3.click('lang', 'ur');
+  Q3.hasNot('ph-mute', 'Gespräch mit Stimme: Karten wie bisher');
+  // gesagt oder gezeigt
+  Q3.click('tshow', 't_hello'); Q3.click('tshow-back');
+  Q3.has('✓ ' + C.S.t_shown.de, 'nur gezeigter Satz: „gezeigt"');
+  Q3.click('tplay', 't_hello');
+  Q3.has('✓ ' + C.S.t_said.de, 'danach abgespielt: „gesagt"');
+  Q3.hasNot('✓ ' + C.S.t_shown.de, 'abgespielt geht vor gezeigt');
+  Q3.click('tshow', 't_hello'); Q3.click('tshow-back');
+  Q3.has('✓ ' + C.S.t_said.de, 'einmal abgespielt bleibt abgespielt');
+  // Sprachwechsel mitten im Gespräch steht in der Übergabe
+  const W1 = boot();
+  W1.click('new-talk'); W1.click('lang', 'ur'); W1.click('tans', 't_understand|yes');
+  W1.raw('lang', 'ar');
+  W1.click('to-summary');
+  W1.has('<dt>' + C.S.sum_lang_switch.de + '</dt><dd>Urdu', 'Übergabe: Sprachwechsel vermerkt');
+  ok(/Urdu[^<]*→ Arabisch[^<]*\(\+\d+:\d\d\)/.test(W1.html()), 'Übergabe: Sprachwechsel nennt von, nach und Zeitpunkt');
+  const W2 = boot();
+  W2.click('new-talk'); W2.click('lang', 'ur'); W2.raw('lang', 'ar'); W2.click('tans', 't_understand|yes'); W2.click('to-summary');
+  W2.hasNot(escHtml(C.S.sum_lang_switch.de), 'Sprachwechsel vor der ersten Antwort: kein Vermerk nötig');
+  // Einlesen: Beginn und Dauer vom Handy stehen neben dem Einlesen
+  const code = { v: 1, app: 'sila-demo-test', id: 'AB12', l: 'ur', ui: 'ur', x: 'f', xb: 1, m: ['self'], t: '2026-12-28T03:00Z', d: 250, c: ['heat'], a: { onset: 'on_hour' }, s: { allergy: ['no', 1] } };
+  const I1 = boot();
+  I1.click('go', 'scan'); I1.scanText = JSON.stringify(code); I1.click('scan-load'); I1.click('to-summary');
+  ok(new RegExp('<dt>' + C.S.sum_own_time.de + '</dt><dd>\\d{2}\\.12\\.2026, \\d{2}:00 · 4:10 ').test(I1.html()), 'Übergabe nach dem Einlesen: wann und wie lange am Handy ausgefüllt');
+  I1.has('<dt>' + C.S.sum_time_read.de + '</dt>', 'Übergabe nach dem Einlesen: die zweite Zeit heißt „Auf diesem Gerät eingelesen"');
+  I1.hasNot('<dt>' + C.S.sum_time.de + '</dt>', 'Übergabe nach dem Einlesen: nicht „Beginn und Dauer"');
+  I1.has('✓ ' + C.S.confirmed_code.de, 'Übergabe nach dem Einlesen: Bestätigung als Angabe aus dem Code');
+  // unbrauchbare Zeitangaben im Code werden nicht übernommen
+  for (const bad of [{ t: '<b>x</b>', d: 250 }, { t: '2026-13-45T99:99Z', d: -5 }, { t: 12345, d: '250' }, { t: null, d: null }]) {
+    const I2 = boot();
+    I2.click('go', 'scan'); I2.scanText = JSON.stringify(Object.assign({}, code, bad)); I2.click('scan-load'); I2.click('to-summary');
+    I2.hasNot('<dt>' + C.S.sum_own_time.de + '</dt>', 'Einlesen: unbrauchbare Zeit vom Handy (' + JSON.stringify(bad.t) + ') wird nicht gezeigt');
+    I2.hasNot('<b>x</b>', 'Einlesen: kein fremdes HTML aus der Zeitangabe');
+    I2.hasNot('NaN', 'Einlesen: keine unsinnigen Werte aus der Zeitangabe');
+  }
+  // am Tablet erfasste Bestätigung heißt weiter „von der Person bestätigt"
+  const T1 = boot(); T1.click('sample');
+  T1.has('✓ ' + C.S.confirmed.de, 'am Gerät erfasst: „von der Person bestätigt"');
+  T1.hasNot(C.S.confirmed_code.de, 'am Gerät erfasst: kein Vermerk „laut Code"');
+}
+
+// ---------- 6p. Rückmeldung, Schutzregel, Einlesen, Hilfsmittel (seit v0.10.0) ----------
+{
+  // Rückmeldung auf der Seite „Was Sila mitbringt": eine Adresse, kein Formular
+  const A1 = boot();
+  A1.click('go', 'about');
+  ok(Array.isArray(C.FEEDBACK) && C.FEEDBACK.length === 2, 'Adresse für Rückmeldungen steht in zwei Teilen in content.js');
+  const mail = C.FEEDBACK.join('@');
+  A1.has('<a href="mailto:' + mail + '?subject=' + encodeURIComponent('Sila ' + C.VERSION) + '"', 'Über Sila: Rückmeldung als Mail-Link mit der Fassung im Betreff');
+  A1.has(escHtml(C.S.ab_feedback.de), 'Über Sila: Beschriftung der Rückmeldung');
+  A1.hasNot('<form', 'Über Sila: kein Formular');
+  ok(fs.readFileSync(path.join(root, 'content.js'), 'utf8').indexOf(mail) < 0, 'die Adresse liegt nicht als fertige Adresse im Quelltext');
+  ok(html().indexOf(mail) < 0, 'die Adresse steht nur auf der Seite „Was Sila mitbringt", nicht auf der Startseite');
+
+  // Testprotokoll nur im Testbetrieb
+  const X1 = boot(); X1.click('sample');
+  X1.hasNot('data-act="export"', 'Übergabe: kein Knopf „Testprotokoll" im normalen Betrieb');
+  X1.raw('export');
+  X1.hasNot('class="failbar"', 'Testprotokoll ohne Testbetrieb: der Aufruf bewirkt nichts');
+  const X2 = boot({ search: '?test=1' }); X2.click('sample');
+  X2.has('data-act="export"', 'Übergabe: Knopf „Testprotokoll" mit ?test=1');
+  boot({ search: '?self=1&test=1' }).hasNot('data-act="export"', 'eigenes Handy: nie ein Testprotokoll');
+
+  // Seite „Einlesen": eingefügter Text und Hinweis
+  const E1 = boot();
+  E1.click('go', 'scan');
+  E1.hasNot(escHtml(C.S.scan_bad.de), 'Einlesen: zu Beginn kein Hinweis');
+  E1.scanText = 'kein <b>Code</b>';
+  E1.click('scan-load');
+  E1.has(escHtml(C.S.scan_bad.de), 'Einlesen: falscher Code wird gemeldet');
+  E1.has('>kein &lt;b&gt;Code&lt;/b&gt;</textarea>', 'Einlesen: der eingefügte Text bleibt nach der Meldung stehen (maskiert)');
+  E1.click('staffLang', 'en');
+  E1.has('>kein &lt;b&gt;Code&lt;/b&gt;</textarea>', 'Einlesen: der eingefügte Text übersteht den Sprachwechsel');
+  E1.click('go', 'home'); E1.click('go', 'scan');
+  E1.hasNot(escHtml(C.S.scan_bad.en), 'Einlesen: nach dem Verlassen steht der alte Hinweis nicht wieder da');
+  E1.hasNot('kein &lt;b&gt;', 'Einlesen: nach dem Verlassen ist der eingefügte Text weg');
+  // Kamera nicht erlaubt: eigener Hinweis, nicht „kein gültiger Code"
+  const E2 = boot({ camera: 'denied' });
+  E2.click('go', 'scan');
+  E2.has('data-act="scan-start"', 'Einlesen mit Kamera: Knopf zum Starten');
+  E2.click('scan-start');
+  E2.has(escHtml(C.S.scan_cam.de), 'Einlesen: verweigerte Kamera bekommt einen eigenen Hinweis');
+  E2.hasNot(escHtml(C.S.scan_bad.de), 'Einlesen: verweigerte Kamera heißt nicht „kein gültiger Code"');
+
+  // Hilfsmittel: Namen, Rollen, Beschriftung der Rückfrage
+  const Z1 = boot();
+  Z1.has('data-act="toggle" data-val="women" aria-pressed="false" aria-label="' + escHtml(C.S.women_mode.de) + '"', 'Schalter trägt den Namen der Einstellung');
+  Z1.click('new-self'); Z1.click('lang', 'de'); Z1.click('langconfirm', 'yes'); Z1.click('consent', 'yes'); Z1.click('sex', 'f');
+  Z1.click('sym', 'sym_heat'); Z1.click('sym-done');
+  ok(/class="prog"[^>]*role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="\d+"/.test(Z1.html()), 'Fortschritt mit Rolle und Wert');
+  Z1.click('staffmenu'); Z1.click('end');
+  Z1.has('role="alertdialog" aria-modal="true" aria-labelledby="dlg-text"><p id="dlg-text">', 'Rückfrage ist beschriftet');
+  // Escape bricht die Rückfrage ab
+  let verhindert = false;
+  Z1.listeners.keydown({ key: 'Escape', preventDefault() { verhindert = true; }, target: { matches: () => false } });
+  Z1.hasNot('role="alertdialog"', 'Escape bricht die Rückfrage ab');
+  ok(verhindert, 'Escape: die Taste wird verbraucht');
+  Z1.has(escHtml(C.S.staff_menu.de), 'Escape: der Fall bleibt bestehen');
+  // Eingabefelder ohne Vorschläge und ohne Rechtschreibprüfung
+  Z1.click('go', 'vitals');
+  ok((Z1.html().match(/data-vital="[a-z0-9]+" value="[^"]*" autocomplete="off"/g) || []).length === 6, 'Vitalzeichen: sechs Felder ohne Vorschläge des Browsers');
+  Z1.click('staffmenu'); Z1.click('to-summary');
+  Z1.has('data-field="triageCat" value="" autocomplete="off" spellcheck="false"', 'Übergabe: Feld der Kategorie ohne Vorschläge');
+
+  // index.html: Schutzregel und kein Verweis nach außen
+  const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const csp = (idx.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/) || [])[1] || '';
+  ok(/default-src 'self'/.test(csp) && /object-src 'none'/.test(csp) && /base-uri 'none'/.test(csp) && /form-action 'none'/.test(csp), 'index.html: Schutzregel erlaubt nur eigene Dateien');
+  ok(!/script-src[^;]*unsafe/.test(csp) && !/default-src[^;]*(unsafe|\*|https?:)/.test(csp), 'index.html: Schutzregel ohne Ausnahme für Skripte');
+  ok(/name="referrer" content="no-referrer"/.test(idx), 'index.html: kein Verweis auf die eigene Adresse nach außen');
+  ok(!/<script(?![^>]*\ssrc=)[^>]*>/.test(idx) && !/\son[a-z]+="/.test(idx), 'index.html: kein eingebettetes Skript');
+  ok(!/(src|href)="(https?:)?\/\//.test(idx), 'index.html: lädt nichts von einer fremden Adresse');
+  ok(!/id="app"[^>]*aria-live/.test(idx), 'index.html: die ganze Seite wird nicht mehr bei jedem Tipp angesagt');
+  // der Code der App erzeugt weder eingebettete Skripte noch Ereignis-Attribute (sonst griffe die Schutzregel)
+  const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  ok(!/<script/.test(appSrc) && !/\son(click|load|error)=/.test(appSrc) && !/\beval\(|new Function\(/.test(appSrc), 'app.js: kein eingebettetes Skript, kein eval');
+}
+
+// ---------- 6q. Aufnahmen: vorbereitet, noch leer (seit v0.10.0) ----------
+{
+  const alle = C.LANGS.map(l => l.bcp);
+  ok(Object.keys(C.AUDIO).length === 0, 'AUDIO ist leer: Heute liest überall die Stimme des Geräts');
+  const srcs = ctx => ctx.clips.map(a => a.src);
+  const fertig = ctx => { const a = ctx.clips[ctx.clips.length - 1]; if (a.onended) a.onended(); };
+  const zurEinwilligung = (o, lang) => { const x = boot(o); x.click('new-self'); x.click('lang', lang || 'de'); x.click('langconfirm', 'yes'); return x; };
+
+  // Einwilligung: drei Sätze, drei Aufnahmen nacheinander, keine Stimme des Geräts
+  const A1 = zurEinwilligung({ voices: alle, audio: true });
+  A1.C.AUDIO.de = { consent_title: 'audio/de/consent_title.mp3', consent_text: 'audio/de/consent_text.mp3', consent_q: 'audio/de/consent_q.mp3' };
+  const vorher = A1.spoken || 0;
+  A1.click('say', '@screen');
+  ok(srcs(A1).join() === 'audio/de/consent_title.mp3', 'Aufnahmen: Die Seite beginnt mit der ersten Aufnahme');
+  fertig(A1);
+  ok(srcs(A1).length === 2 && srcs(A1)[1] === 'audio/de/consent_text.mp3', 'Aufnahmen: Nach dem Ende folgt die zweite');
+  fertig(A1); fertig(A1);
+  ok(srcs(A1).join() === 'audio/de/consent_title.mp3,audio/de/consent_text.mp3,audio/de/consent_q.mp3', 'Aufnahmen: drei Sätze der Einwilligung in der richtigen Reihenfolge');
+  ok((A1.spoken || 0) === vorher, 'Aufnahmen: Die Stimme des Geräts bleibt dabei still');
+
+  // Fehlt eine Aufnahme mitten in der Reihe, liest die Stimme des Geräts dieses Stück, danach geht es mit Aufnahmen weiter
+  const A2 = zurEinwilligung({ voices: alle, audio: true });
+  A2.C.AUDIO.de = { consent_title: 't.mp3', consent_q: 'q.mp3' };
+  const v2 = A2.spoken || 0;
+  A2.click('say', '@screen');
+  fertig(A2);
+  ok((A2.spoken || 0) === v2 + 1 && A2.said[A2.said.length - 1] === C.P.consent_text.de, 'Aufnahmen: fehlendes Stück liest die Stimme des Geräts');
+  ok(srcs(A2).length === 1, 'Aufnahmen: währenddessen läuft keine Aufnahme');
+  A2.utter.onend();
+  ok(srcs(A2).join() === 't.mp3,q.mp3', 'Aufnahmen: danach geht es mit der nächsten Aufnahme weiter');
+
+  // Aufnahme lässt sich nicht abspielen: Die Stimme des Geräts springt für dieses Stück ein
+  const A3 = zurEinwilligung({ voices: alle, audio: 'fail' });
+  A3.C.AUDIO.de = { consent_title: 't.mp3', consent_text: 'x.mp3', consent_q: 'q.mp3' };
+  const v3 = A3.spoken || 0;
+  A3.click('say', '@screen');
+  ok((A3.spoken || 0) === v3 + 1 && A3.said[A3.said.length - 1] === C.P.consent_title.de, 'Aufnahmen: scheitert das Abspielen, liest die Stimme des Geräts das Stück');
+
+  // Seitenwechsel hält die laufende Aufnahme an; ein spätes Ende startet nichts mehr
+  const A4 = zurEinwilligung({ voices: alle, audio: true });
+  A4.C.AUDIO.de = { consent_title: 't.mp3', consent_text: 'x.mp3', consent_q: 'q.mp3' };
+  A4.click('say', '@screen');
+  const erste = A4.clips[0];
+  const endeErste = erste.onended;
+  A4.click('consent', 'yes');
+  ok(erste.paused === true, 'Aufnahmen: Seitenwechsel hält die laufende Aufnahme an');
+  if (endeErste) endeErste();
+  ok(A4.clips.length === 1, 'Aufnahmen: nach dem Seitenwechsel startet kein weiteres Stück der alten Seite');
+
+  // Beschwerdetafel: Frage als Aufnahme, Kacheln einzeln; Kachel ohne Aufnahme über die Stimme des Geräts
+  const A5 = zurEinwilligung({ voices: alle, audio: true });
+  A5.C.AUDIO.de = { q_main: 'q_main.mp3', sym_pain: 'sym_pain.mp3' };
+  A5.click('consent', 'yes'); A5.click('sex', 'm');
+  const v5 = A5.spoken || 0;
+  A5.click('say', '@screen');
+  ok(srcs(A5).join() === 'q_main.mp3', 'Aufnahmen auf der Beschwerdetafel: zuerst die Frage');
+  fertig(A5);
+  const ersteKachel = C.SYMPTOMS[0].id;
+  ok(ersteKachel === 'sym_pain' ? srcs(A5)[1] === 'sym_pain.mp3' : (A5.spoken || 0) === v5 + 1, 'Aufnahmen auf der Beschwerdetafel: danach die erste Kachel');
+  // einzelne Kachel antippen
+  const A6 = zurEinwilligung({ voices: alle, audio: true });
+  A6.C.AUDIO.de = { sym_pain: 'sym_pain.mp3' };
+  A6.click('consent', 'yes'); A6.click('sex', 'm');
+  const v6 = A6.spoken || 0;
+  A6.click('say', 'sym_pain');
+  ok(srcs(A6).join() === 'sym_pain.mp3' && (A6.spoken || 0) === v6, 'Aufnahmen: Lautsprecher einer Kachel spielt ihre Aufnahme');
+  A6.click('say', 'sym_heat');
+  ok(A6.clips[0].paused === true && (A6.spoken || 0) === v6 + 1, 'Aufnahmen: Kachel ohne Aufnahme liest die Stimme des Geräts, die laufende Aufnahme hält an');
+
+  // weibliche Form: eigene Aufnahme unter „satz|f"
+  const F1 = zurEinwilligung({ voices: alle, audio: true }, 'ur');
+  F1.C.AUDIO.ur = { q_main: 'm.mp3', 'q_main|f': 'f.mp3' };
+  F1.click('consent', 'yes'); F1.click('sex', 'f');
+  F1.click('say', '@screen');
+  ok(srcs(F1)[0] === 'f.mp3', 'Aufnahmen: Für eine Frau spielt die Aufnahme der weiblichen Form');
+  const F2 = zurEinwilligung({ voices: alle, audio: true }, 'ur');
+  F2.C.AUDIO.ur = { q_main: 'm.mp3', 'q_main|f': 'f.mp3' };
+  F2.click('consent', 'yes'); F2.click('sex', 'm');
+  F2.click('say', '@screen');
+  ok(srcs(F2)[0] === 'm.mp3', 'Aufnahmen: Für einen Mann spielt die Grundform');
+
+  // Sprachwahl: Name der Sprache als Aufnahme, danach der Satz in dieser Sprache
+  const L1 = boot({ voices: alle, audio: true });
+  L1.C.AUDIO.ur = { lang_name: 'ur/lang_name.mp3', lang_pick: 'ur/lang_pick.mp3' };
+  L1.click('new-self'); L1.click('say', 'lang:ur');
+  fertig(L1);
+  ok(srcs(L1).join() === 'ur/lang_name.mp3,ur/lang_pick.mp3', 'Aufnahmen auf der Sprachwahl: Name der Sprache, dann der Satz');
+
+  // Mit Aufnahmen gilt eine Sprache als vorlesbar, auch wenn das Gerät keine Stimme dafür hat
+  const H1 = boot({ voices: ['de-DE'], audio: true });
+  H1.C.AUDIO.ur = { t_hello: 'ur/t_hello.mp3' };
+  H1.click('new-talk'); H1.click('lang', 'ur');
+  H1.hasNot('ohne Ton', 'Aufnahmen: Sprache ohne Stimme des Geräts gilt mit Aufnahmen als vorlesbar');
+  H1.click('tplay', 't_hello');
+  ok(srcs(H1).join() === 'ur/t_hello.mp3', 'Aufnahmen im Gespräch: Abspielen nimmt die Aufnahme');
+  H1.has('✓ ' + C.S.t_said.de, 'Aufnahmen im Gespräch: abgespielter Satz gilt als gesagt');
+  H1.click('tplay', 't_staff');
+  ok(H1.clips.length === 1 && !H1.spoken, 'Aufnahmen im Gespräch: Satz ohne Aufnahme und ohne Stimme bleibt still');
+
+  // Gerät ohne Tonwiedergabe: AUDIO wird nicht benutzt, es bleibt bei der Stimme des Geräts
+  const N1 = zurEinwilligung({ voices: alle });
+  N1.C.AUDIO.de = { consent_title: 't.mp3', consent_text: 'x.mp3', consent_q: 'q.mp3' };
+  const vn = N1.spoken || 0;
+  N1.click('say', '@screen');
+  ok((N1.spoken || 0) === vn + 1, 'Gerät ohne Tonwiedergabe: Die Stimme des Geräts liest wie bisher in einem Stück');
+
+  // rückbestätigte Antwort (zusammengesetzter Satz): bleibt bei der Stimme des Geräts
+  ok(C.P.confirm_q.de.indexOf('{answer}') > 0 && C.P.lang_confirm.de.indexOf('{lang}') > 0, 'zwei Sätze mit Platzhalter: Rückbestätigung und Sprachbestätigung');
+}
+
+// ---------- 6r. QR-Code fasst nicht alle Angaben: Hinweis in der Sprache des Personals (seit v0.10.0) ----------
+{
+  const Q = boot();
+  Q.sandbox.qrcode = () => { throw new Error('code length overflow. (2600>2331)'); };
+  Q.click('sample');
+  Q.has(escHtml(C.S.qr_too_big.de), 'QR-Code zu groß: verständlicher Hinweis für das Personal');
+  Q.hasNot('code length overflow', 'QR-Code zu groß: nicht die englische Meldung der Bibliothek');
+  Q.has(escHtml(C.S.summary_title.de), 'QR-Code zu groß: Die Übergabe steht trotzdem da');
+  Q.has('data-act="copy-summary"', 'QR-Code zu groß: Kopieren als Text bleibt möglich');
+}
+
 // ---------- 7. Frauenbereich und Ablehnung ----------
 click('toggle', 'women');
 click('new-self');
@@ -1270,9 +1802,10 @@ has('Diagnose, Einwilligung und schlechte Nachrichten: immer mit Dolmetscher.', 
 click('tplay', 't_hello');
 hasNot('✓ gesagt', 'ohne Stimme: stummes Abspielen wird nicht als gesagt vermerkt');
 click('tshow', 't_hello'); click('tshow-back');
-has('✓ gesagt', 'der Person gezeigter Satz wird vermerkt');
+has('✓ gezeigt', 'der Person gezeigter Satz wird als gezeigt vermerkt');
+hasNot('✓ gesagt', 'ein nur gezeigter Satz gilt nicht als gesagt');
 click('tshow', 't_hello'); click('tshow-back');
-ok((html().match(/✓ gesagt/g) || []).length === 1, 'zweites Zeigen erzeugt keinen zweiten Eintrag');
+ok((html().match(/✓ gezeigt/g) || []).length === 1, 'zweites Zeigen erzeugt keinen zweiten Eintrag');
 click('tcat', 'complaint');
 has('Haben Sie Schmerzen?', 'Kategorie Beschwerden');
 click('tans', 't_pain_q|yes');
@@ -1418,7 +1951,8 @@ has('Erfasst über</dt><dd>Selbstauskunft auf dem eigenen Handy, per Code eingel
 has('Schmerz oder Druck in der Brust, Zu viel Hitze oder Sonne', 'Einlesen: Leitsymptome übernommen');
 has('7 / 10', 'Einlesen: Antworten übernommen');
 has('Fastet heute</dt><dd>Ja</dd>', 'Einlesen: Fasten übernommen, ohne Vermerk zur Bestätigung');
-has('Medikamente <span class="okmark">✓ von der Person bestätigt', 'Einlesen: Sicherheitsantworten mit Bestätigung übernommen');
+has('Medikamente <span class="okmark">✓ laut Code vom Handy bestätigt', 'Einlesen: Sicherheitsantworten übernommen; die Bestätigung ist als Angabe aus dem Code gekennzeichnet');
+hasNot('✓ von der Person bestätigt', 'Einlesen: keine Bestätigung, die wie an diesem Gerät erfasst aussieht');
 has('NICHT bestätigt, mit Dolmetscher klären', 'Einlesen: nicht bestätigte Antwort bleibt gekennzeichnet');
 has('Temperatur (°C)</dt><dd><span class="warnmark">fehlt', 'Einlesen: Vitalzeichen misst das Personal');
 click('end'); click('dlg-yes');
@@ -1878,6 +2412,88 @@ if (STRICT) {
   const bad = text.match(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/);
   ok(!bad, `${f} enthält ein Steuerzeichen (Code ${bad ? bad[0].charCodeAt(0) : ''})`);
 });
+
+// ---------- 20a. Prüfstand je Satz: Geprüftes wird nicht maschinell geändert (seit v0.10.0) ----------
+// Liegt neben einer Sprachdatei eine Datei <code>.status.json, nennt sie die Sätze, die ein Mensch durchgesehen hat,
+// mit der Prüfsumme des Wortlauts bei der Durchsicht. Jeder dieser Sätze muss heute genauso lauten.
+{
+  const crypto = require('crypto');
+  const sum = t => crypto.createHash('sha256').update(String(t), 'utf8').digest('hex').slice(0, 12);
+  const statusFiles = fs.readdirSync(path.join(root, 'lang')).filter(f => /^[a-z]{2}\.status\.json$/.test(f));
+  ok(statusFiles.includes('ur.status.json'), 'Prüfstand der Urdu-Fassung liegt vor');
+  for (const f of statusFiles) {
+    const code = f.slice(0, 2);
+    const st = JSON.parse(fs.readFileSync(path.join(root, 'lang', f), 'utf8'));
+    const sb = {}; sb.window = sb; vm.createContext(sb);
+    vm.runInContext(fs.readFileSync(path.join(root, 'lang', code + '.js'), 'utf8'), sb);
+    const tr = sb.SILA_LANG[code].P;
+    const keys = Object.keys(st.keys || {});
+    ok(keys.length > 0, `Prüfstand ${code}: nennt durchgesehene Sätze`);
+    const changed = keys.filter(k => typeof tr[k] !== 'string' || sum(tr[k]) !== st.keys[k].tr);
+    ok(changed.length === 0, `Prüfstand ${code}: durchgesehene Sätze wurden geändert oder fehlen: ${changed.join(', ')}`);
+    const stale = keys.filter(k => { const e = C.P[k.split('|')[0]]; return !e || sum(e.en + '\n' + e.de) !== st.keys[k].src; });
+    ok(stale.length === 0, `Prüfstand ${code}: Quelltext seit der Durchsicht geändert, Übersetzung erneut durchsehen lassen: ${stale.join(', ')}`);
+    ok(!/[A-ZÄÖÜ][a-zäöüß]+ [A-ZÄÖÜ][a-zäöüß]+/.test(JSON.stringify(Object.assign({}, st, { note: '' }))), `Prüfstand ${code}: enthält keine Namen`);
+  }
+  ok(statusFiles.length === 1 && C.LANGS.filter(l => l.reviewed).map(l => l.code).join() === 'ur', 'als durchgesehen gilt nur Urdu, und nur dafür liegt ein Prüfstand vor');
+}
+
+// ---------- 20b. Zufallsläufer (seit v0.10.0) ----------
+// Tippt nur, was auf der Seite steht, und prüft nach jedem Tipp: kein Fehlerbalken, keine Ausnahme, kein
+// „[schlüssel]" (fehlender Text), kein „undefined", kein „NaN". Fester Startwert je Lauf, damit sich ein Fund
+// wiederholen lässt: node tools/flowtest.js --monkey=STARTWERT,SCHRITTE spielt genau einen Lauf.
+function monkey(seed, steps, opts, name) {
+  let s = seed >>> 0;
+  // die oberen Bits nehmen: Die unteren wiederholen sich bei diesem einfachen Zufallsgeber in kurzen Abständen
+  const rnd = n => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return Math.floor((s >>> 8) / 16777216 * n); };
+  const unesc = t => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const M = boot(opts);
+  const still = console.error;
+  let caught = null;
+  console.error = e => { caught = e; };
+  const trail = [];
+  const seen = new Set();
+  let found = null;
+  for (let i = 0; i < steps && !found; i++) {
+    const h = M.html();
+    const btns = [];
+    const re = /<[a-z]+[^>]*?\sdata-act="([^"]+)"(?: data-val="([^"]*)")?[^>]*>/g;
+    let m;
+    while ((m = re.exec(h))) { if (!/\sdisabled(\s|>|=)/.test(m[0])) btns.push([m[1], m[2]]); }
+    if (!btns.length) { found = 'Sackgasse: kein Knopf auf der Seite'; break; }
+    const pick = btns[rnd(btns.length)];
+    // nicht getippt wird, was die Attrappe nicht kann (Drucken, Datei speichern, Kamera) oder die Seite verlässt
+    if (['print', 'export', 'err-reload', 'scan-start', 'copy-summary', 'copy-check'].indexOf(pick[0]) >= 0) continue;
+    trail.push(pick[0] + (pick[1] === undefined ? '' : ':' + pick[1]));
+    if (trail.length > 14) trail.shift();
+    try { M.raw(pick[0], pick[1] === undefined ? undefined : unesc(pick[1])); } catch (e) { found = 'Ausnahme: ' + (e && e.message); break; }
+    // gelegentlich die Zurück-Taste des Geräts
+    if (rnd(40) === 0 && M.win.popstate) { trail.push('(Zurück des Geräts)'); try { M.win.popstate({}); } catch (e) { found = 'Ausnahme bei Zurück: ' + (e && e.message); break; } }
+    const out = M.html();
+    const sc = / v-([a-z_]+)"/.exec(out);
+    if (sc) seen.add(sc[1]);
+    const bad = /class="failbar"|\[[a-z][a-z0-9_]*\]|\bundefined\b|\bNaN\b/.exec(out);
+    if (bad) found = '„' + bad[0] + '"' + (caught ? ' (' + (caught && caught.message) + ')' : '');
+    if (found) found += ' bei Schritt ' + i;
+  }
+  console.error = still;
+  // der Läufer muss wirklich herumkommen, sonst prüft er nichts
+  ok(found || steps < 800 || seen.size >= 8, 'Zufallsläufer ' + name + ' (Startwert ' + seed + '): nur ' + seen.size + ' verschiedene Seiten besucht (' + Array.from(seen).join(', ') + '); letzte Tipps: ' + trail.join(' → '));
+  ok(!found, `Zufallsläufer ${name} (Startwert ${seed}): ${found}; letzte Tipps: ${trail.join(' → ')}`);
+}
+{
+  const one = (process.argv.find(a => a.indexOf('--monkey=') === 0) || '').slice(9).split(',').map(Number);
+  const allVoices = C.LANGS.map(l => l.bcp);
+  const worlds = [
+    ['Klinik', {}],
+    ['Klinik mit Stimmen', { voices: allVoices, store: { 'sila.tts': '1' } }],
+    ['Frauenbereich', { store: { 'sila.women': '1' } }],
+    ['eigenes Handy', { search: '?self=1' }],
+    ['Arabisch für das Personal', { search: '?staff=ar' }]
+  ];
+  if (one[0]) worlds.forEach(w => monkey(one[0], one[1] || 3000, w[1], w[0]));
+  else worlds.forEach((w, k) => { for (let r = 0; r < (STRICT ? 6 : 2); r++) monkey(1000 + 97 * k + r, STRICT ? 2500 : 900, w[1], w[0]); });
+}
 
 // ---------- 21. Service Worker: Betrieb aus dem Speicher, nie gemischte Fassungen (seit v0.9.2) ----------
 // Läuft als Letztes, weil es auf Antworten wartet (echte Promises); die Zeit selbst ist angehalten.

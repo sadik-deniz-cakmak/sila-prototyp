@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sila – Verständigung bei Hajj und Umrah (Demo)</title>
-<meta name="description" content="Sila, MVP v0.6: Selbstauskunft und Gespräch in den Sprachen der Pilger, mit einer gemeinsamen Übergabe. Demo, nicht für echte Patientinnen und Patienten.">
+<title>Sila – communication aid for Hajj and Umrah (demo)</title>
+<meta name="description" content="Sila: self-report and conversation in the languages of the pilgrims, with one shared handover for staff. Demo, not for use with real patients.">
+<!-- Zweite Verteidigungslinie: nur eigene Dateien, kein fremdes Skript, kein Formular nach außen -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f5f3ee">
 <meta name="color-scheme" content="only light">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +15,7 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="app" aria-live="polite"><p class="boot">Sila lädt … Bleibt diese Seite so, bitte neu laden.<br><span lang="en">Sila is loading … If this page stays like this, please reload it.</span><br><span lang="ar" dir="rtl">جارٍ تحميل «صلة» … إذا بقيت الصفحة هكذا، يُرجى إعادة تحميلها.</span></p></div>
+<div id="app"><p class="boot">Sila lädt … Bleibt diese Seite so, bitte neu laden.<br><span lang="en">Sila is loading … If this page stays like this, please reload it.</span><br><span lang="ar" dir="rtl">جارٍ تحميل «صلة» … إذا بقيت الصفحة هكذا، يُرجى إعادة تحميلها.</span></p></div>
 <noscript><p class="boot-off">Sila braucht JavaScript.<br><span lang="en">Sila needs JavaScript.</span><br><span lang="ar" dir="rtl">«صلة» يحتاج إلى JavaScript.</span></p></noscript>
 <script src="vendor/qrcode.js"></script>
 <!-- Entwurfsübersetzungen, ungeprüft (siehe lang/README.md) -->

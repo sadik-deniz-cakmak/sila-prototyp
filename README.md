@@ -1,6 +1,34 @@
-# Sila – MVP v0.7: Verständigung bei Hajj und Umrah
+# Sila: Verständigung bei Hajj und Umrah (Prototyp)
 
-Stand 26.12.2026. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
+## In English (short)
+
+**Sila** (صلة, “connection”) is a demo of a communication aid for the first minutes in an emergency department or field clinic in Makkah and Madinah, when staff and pilgrim share no language.
+
+- **What it does:** The pilgrim answers a short self-report in their own language, with pictures and read-aloud. Staff can also play fixed, pre-translated sentences and record yes/no answers. Both end in one handover for staff, in Arabic or English, with a box “Still to clarify”.
+- **Languages for pilgrims:** Urdu, Arabic, Indonesian, Turkish, Bengali, Persian, Hausa, French, English, German. Staff interface: Arabic, English, German.
+- **Principles:** fixed sentences only (no free machine translation), no diagnosis and no triage suggestion, safety answers are repeated and confirmed, a human can be called on every page, case data stay on the device and are deleted when the case ends.
+- **What it is not:** not a medical device, not validated, not for use with real patients. The sentences are not clinically reviewed. The translations are drafts; only Urdu has been reviewed in part by a university lecturer of the language. Read-aloud uses the device voice.
+- **Try it:** <https://sadik-deniz-cakmak.github.io/sila-prototyp/> (add `?staff=en` or `?staff=ar` for the staff language). It runs in the browser, also offline after the first load. “Device check” on the start page shows version, offline storage and voices.
+- **Feedback:** the page “What Sila adds for Hajj and Umrah” in the app gives a contact address.
+- **Status:** private, unpaid project; looking for clinicians and researchers who want to evaluate it. The detailed description below is in German.
+
+Stand 28.12.2026, Fassung 0.10.0. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
+
+**Neu in v0.10.0 (28.12.2026), bereit für die Bewertung durch Personal:**
+
+- **Erster Eindruck:** Die Startseite zeigt die zwei Wege der Notaufnahme groß (Selbstauskunft, Gespräch), darunter den Hitzefall; das Satzbuch für Freiwillige steht unter „Weiteres“. Die Sprache des Personals richtet sich beim ersten Start nach dem Browser (Arabisch oder Deutsch, sonst Englisch); `?staff=ar|en|de` und eine frühere Wahl gehen vor. Deutsch steht nur in der Sprachleiste, wenn es gilt oder der Browser deutsch ist. Der Seitentitel folgt der Sprache des Personals.
+- **Fassung sichtbar:** Die Fassung steht klein in der Fußzeile jeder Seite und in der Übergabe. Sie wird nur noch in `content.js` gepflegt.
+- **Gerätecheck** (von der Startseite): Fassung, Offline-Speicher mit der Zahl der Dateien, Stimme je Sprache mit Hörprobe und dem Schalter für Stimmen aus dem Netz, Lesen mit der Kamera, Wachhalten, Bildschirm, Browser. Alles lässt sich als Text kopieren, zum Beispiel für eine Rückmeldung.
+- **Übergabe als Text kopieren:** dieselben Angaben wie auf dem Bildschirm, in derselben Reihenfolge, ohne Formatierung, zum Einfügen in eine Akte. Nach dem Kopieren erinnert ein Hinweis daran, dass der Text Gesundheitsangaben enthält.
+- **Der laufende Fall übersteht ein Neuladen** (Entscheidung vom 28.12.2026): Ein versehentliches Neuladen, etwa durch einen Wisch nach unten, löscht den Fall nicht mehr. Einzelheiten unter „Datenschutz im Prototyp“.
+- **Gespräch und Übergabe genauer:** Eine abgespielte oder gezeigte Frage ohne getippte Antwort trägt den Vermerk „gefragt, keine Antwort erfasst“ und steht unter „Noch zu klären“. Ein nur gezeigter Satz heißt „gezeigt“, nicht „gesagt“; auf Geräten ohne Stimme für die Sprache ist „Der Person zeigen“ der Hauptknopf. Ein Sprachwechsel nach der ersten Antwort im Gespräch steht in der Übergabe. Bestätigungen aus einem eingelesenen Code heißen „laut Code vom Handy bestätigt“, und die Übergabe nennt, wann die Person am Handy geantwortet hat. Die Zeile „Beginn und Dauer“ trägt das Datum.
+- **Rückmeldung:** Die Seite „Was Sila mitbringt“ nennt eine Adresse für Rückmeldungen (ohne Formular, ohne Server).
+- **Zweite Verteidigungslinie:** `index.html` erlaubt per Schutzregel (Content-Security-Policy) nur eigene Dateien und kein fremdes Skript und gibt die eigene Adresse nicht nach außen weiter. Das Testprotokoll gibt es nur noch im Testbetrieb (`?test=1`). Eingabefelder bekommen keine Vorschläge des Browsers.
+- **Seite „Einlesen“:** Kamerabild und eingefügter Text überstehen ein Neuzeichnen, ein alter Hinweis bleibt nicht stehen, eine verweigerte Kamera bekommt einen eigenen Hinweis. Fasst der QR-Code einen sehr langen Fall nicht, steht ein verständlicher Hinweis da.
+- **Hilfsmittel:** Der Fokus bleibt nach jedem Tipp erhalten (nach einem Seitenwechsel auf der Überschrift), die Rückfrage ist beschriftet und schließt mit Escape, Schalter tragen ihren Namen, der Fortschritt hat eine Rolle.
+- **Aufnahmen vorbereitet:** Die App kann je Satz eine Aufnahme abspielen (`AUDIO` in `content.js`, auch weibliche Formen) und nimmt sonst die Stimme des Geräts. Noch gibt es keine Aufnahmen; bis dahin ändert sich am Vorlesen nichts.
+- **Prüfstand je Satz:** `lang/ur.status.json` nennt die 194 Einträge der Urdu-Fassung, die ein Mensch durchgesehen hat. Ändert jemand einen davon, schlagen `check_lang.js` und der automatische Test fehl.
+- **Tests:** ein Zufallsläufer (`node tools/flowtest.js --monkey=Startwert,Schritte`) tippt nur, was auf der Seite steht, und meldet jeden Absturz und jeden fehlenden Text.
 
 **Neu in v0.9.2 (28.12.2026), Betrieb auf echten Geräten:**
 
@@ -94,11 +122,11 @@ python -m http.server 8765 --bind 127.0.0.1
 
 ## Datenschutz im Prototyp
 
-- Falldaten liegen nur im Arbeitsspeicher. „Fall beenden" löscht sie, ebenso ein Neuladen der Seite.
+- Falldaten liegen im Arbeitsspeicher und, seit v0.10.0, zusätzlich im Sitzungsspeicher dieses Browserfensters (`sila.case`), damit ein versehentliches Neuladen den Fall nicht löscht. „Fall beenden" löscht beides. Der gesicherte Fall verfällt nach 60 Minuten ohne Tipp und verschwindet mit dem Schließen des Fensters; er wird nur innerhalb derselben Fassungsreihe fortgesetzt, und die Übergabe vermerkt jedes Neuladen. Nicht gesichert werden der Beispielfall, das Satzbuch für Helfer und Schauseiten.
 - Im Browser-Speicher stehen nur drei Einstellungen (Sprache des Personals, Frauenbereich, Vorlesen) und **anonyme Zähler**: Zahl der Fälle je Sprache und Betriebsart und Zahl der Anfragen nach einem Menschen. Keine Antworten, keine Namen. Die Startseite zeigt die Zähler und setzt sie auf Wunsch zurück.
-- Auf dem eigenen Handy der Person wird nichts gespeichert. Wer „Noch etwas anderes" wählt, bekommt in der Übergabe den Vermerk „persönlich klären"; das gilt am Tablet ebenso.
+- Auf dem eigenen Handy der Person liegt nur der fertige Code im Sitzungsspeicher des Fensters, damit er ein Neuladen übersteht; er verschwindet mit dem Schließen der Seite. Während des Ausfüllens wird dort nichts gespeichert. Wer „Noch etwas anderes" wählt, bekommt in der Übergabe den Vermerk „persönlich klären"; das gilt am Tablet ebenso.
 - Beim Seitenwechsel schaltet die App das Vorlesen ab (und das Mikrofon, falls der Sprechmodus für eine Vorführung eingeschaltet ist). Bei laufendem Fall fragt der Browser nach, bevor die Seite neu geladen oder geschlossen wird.
-- QR-Code und Testprotokoll enthalten keine Namen und keine Audiodaten. Das Testprotokoll entsteht nur auf Knopfdruck.
+- QR-Code und Testprotokoll enthalten keine Namen und keine Audiodaten. Das Testprotokoll entsteht nur auf Knopfdruck, und den Knopf gibt es seit v0.10.0 nur im Testbetrieb (`?test=1`).
 - Die App lädt nichts aus dem Internet nach. Schrift, Flaggen und QR-Bibliothek liegen im Ordner.
 - Der Inhalt eines eingelesenen QR-Codes gilt als fremd: Die App übernimmt nur bekannte Felder und zeigt Texte maskiert an.
 - **Vorlesen nur mit Stimmen des Geräts:** Die App nimmt ab Werk nur Stimmen, die der Browser als lokal meldet. Nennt ein Gerät seine Stimmen gar nicht, wählt weiter der Browser. Mit dem Schalter „Stimmen aus dem Netz zulassen“ (Startseite, für Vorführungen) kann der Browser den vorgelesenen Text an seinen Sprachdienst schicken; auf dem eigenen Handy der Person wirkt der Schalter nicht.
@@ -129,7 +157,7 @@ node tools/flowtest.js --strict   zusätzlich: alle Sprachen vollständig, Arabi
 node tools/check_lang.js          Sprachdateien gegen die Quelltexte prüfen
 ```
 
-Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, „Noch etwas anderes" ohne und mit Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 27.12.2026, Version 0.9.1: 5279 Prüfungen, 0 Fehler; mit `--strict` 7550 Prüfungen, 0 Fehler. Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
+Der Test lädt die App in eine Node-Umgebung und spielt alle Betriebsarten durch: Selbstauskunft mit Rückbestätigung, Zurück-Knopf, Frau und Mann, Frauenbereich, zweite Bildtafel, „Noch etwas anderes" ohne und mit Sprechmodus, Gespräch mit Zeige-Ansicht, Wechsel zwischen beiden im selben Fall, Helfer, Aushang, Einlesen vom Handy samt Abwehr von fremdem Inhalt, eigenes Handy, Zähler und Browser-Speicher. Er klickt nur, was wirklich auf der Seite steht. Stand 27.12.2026, Version 0.9.1: 5906 Prüfungen, 0 Fehler; mit `--strict` 8217 Prüfungen, 0 Fehler. Er prüft auch, dass keine Sprachdatei ein unsichtbares Steuerzeichen enthält und dass Bengalisch und Persisch ihre eigenen Ziffern zeigen. Seit 15.11.2026 prüft er auch die Piktogramme: Jede Antwortkachel hat ein Bild, auf einer Seite kommt keines doppelt vor, und zwei Namen dürfen nicht dieselbe Zeichnung haben. Geprüft wird auch, ob die App erkennt, für welche Sprachen das Gerät eine Stimme hat, und ob der fertige Code auf dem eigenen Handy ein Neuladen übersteht. Dazu gehört der Schutz vor Doppeltippen: Auf den Seiten der Person zählt ein Tipp in den ersten 350 Millisekunden nach einem Seitenwechsel nicht, damit ein doppelter Tipp nicht ungewollt die nächste Frage beantwortet.
 
 Zusätzlich geprüft: Darstellung mit Chrome auf Tablet- und Handybreite, auf Deutsch und Arabisch; ein unabhängiges Review des Codes mit 20 Funden. Behoben sind daraus unter anderem eine Schleife nach „Person anfordern", eine Sicherheitsantwort im Gespräch, die verloren gehen konnte, eine Übergabe, die nicht zeigte, was nicht gefragt wurde, ein Mikrofon, das beim Seitenwechsel weiterlief, und Lücken beim Prüfen eingelesener Codes. Offen gebliebene Funde stehen unter „Grenzen".
 

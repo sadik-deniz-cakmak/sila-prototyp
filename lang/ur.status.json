@@ -1,0 +1,783 @@
+{
+ "lang": "ur",
+ "note": "Prüfstand je Satz: Diese Schlüssel hat ein Mensch durchgesehen (geändert oder bestätigt). tr und src sind Prüfsummen von Übersetzung und Quelltext (Englisch und Deutsch) zum Zeitpunkt der Durchsicht. Pflege: node tools/check_lang.js --reviewed (siehe lang/README.md).",
+ "reviewed": "2026-11-24",
+ "keys": {
+  "lang_pick": {
+   "tr": "1e8dc8686d99",
+   "src": "6115ce36a58d"
+  },
+  "lang_confirm": {
+   "tr": "823fcdfdfc48",
+   "src": "ed8c181a3592"
+  },
+  "consent_title": {
+   "tr": "de276fd8792e",
+   "src": "ae8ecd1c53c4"
+  },
+  "consent_text": {
+   "tr": "9f14c3036f0a",
+   "src": "1ea79a53cb00"
+  },
+  "consent_text|f": {
+   "tr": "5ab155f03573",
+   "src": "1ea79a53cb00"
+  },
+  "consent_text_own": {
+   "tr": "94a062f29750",
+   "src": "4bdd013dc7fa"
+  },
+  "consent_text_own|f": {
+   "tr": "47d1705b0456",
+   "src": "4bdd013dc7fa"
+  },
+  "consent_q": {
+   "tr": "732224dd7f95",
+   "src": "a16380890a6f"
+  },
+  "consent_no": {
+   "tr": "6cae86c0fb7e",
+   "src": "63a2d326741b"
+  },
+  "q_sex": {
+   "tr": "7bb99bf28c46",
+   "src": "445d56cc7cdb"
+  },
+  "sex_f": {
+   "tr": "57ff062ac64d",
+   "src": "fd71c5bdacb7"
+  },
+  "sex_m": {
+   "tr": "449062b12a01",
+   "src": "7f1931e7d9f1"
+  },
+  "women_btn": {
+   "tr": "0934186a8c07",
+   "src": "0d861ce7bc25"
+  },
+  "human_btn": {
+   "tr": "e20e04526f9c",
+   "src": "02fdc0310c34"
+  },
+  "human_wait": {
+   "tr": "b42a54f2331c",
+   "src": "d94157be35dc"
+  },
+  "human_wait_f": {
+   "tr": "62df4c228e39",
+   "src": "5028b3c01146"
+  },
+  "own_human": {
+   "tr": "433cc429d55a",
+   "src": "e1fa3c82745b"
+  },
+  "yes": {
+   "tr": "51dd8a0514dd",
+   "src": "17103a4571f0"
+  },
+  "no": {
+   "tr": "8305ce814852",
+   "src": "9f83045a572e"
+  },
+  "unknown": {
+   "tr": "20b7602e64d5",
+   "src": "be05d6d0f290"
+  },
+  "done": {
+   "tr": "a7ac2fb249d0",
+   "src": "1051f7cf99a1"
+  },
+  "ok": {
+   "tr": "eb591640b58b",
+   "src": "6ef772371dfb"
+  },
+  "back": {
+   "tr": "d6df4eace00d",
+   "src": "2b89692cc12c"
+  },
+  "skip": {
+   "tr": "1db11913ecf4",
+   "src": "76fd4ec84e98"
+  },
+  "q_main": {
+   "tr": "f94cebe8bf7a",
+   "src": "c8c637cdc84e"
+  },
+  "sym_pain": {
+   "tr": "268444ab9d39",
+   "src": "50c1d0bc6b56"
+  },
+  "sym_chest": {
+   "tr": "b3226a0d02b1",
+   "src": "86c7982ec8f0"
+  },
+  "sym_breath": {
+   "tr": "a6d6f37f1d8e",
+   "src": "6a5895f61ae6"
+  },
+  "sym_fever": {
+   "tr": "f9639d036bb9",
+   "src": "34e8e1e6b711"
+  },
+  "sym_heat": {
+   "tr": "5be65eb2c52e",
+   "src": "c38a24311345"
+  },
+  "sym_cough": {
+   "tr": "d1b745e79a01",
+   "src": "aecac320a4f7"
+  },
+  "sym_dizzy": {
+   "tr": "e8890f5ca263",
+   "src": "bbe38cb242f1"
+  },
+  "sym_vomit": {
+   "tr": "884c2ee77e7f",
+   "src": "701f3108ffe7"
+  },
+  "sym_bleed": {
+   "tr": "bdf22e4170bd",
+   "src": "f24d4dea084e"
+  },
+  "sym_injury": {
+   "tr": "c086471e3f5d",
+   "src": "fcef945e1bd1"
+  },
+  "sym_weak": {
+   "tr": "ee3f4818f6d7",
+   "src": "053120895244"
+  },
+  "sym_other": {
+   "tr": "3fdd503a4acd",
+   "src": "4a45cf08cda2"
+  },
+  "q_more": {
+   "tr": "095b0a93c5db",
+   "src": "dab7d5826e69"
+  },
+  "sym_feet": {
+   "tr": "0dd4694d8fa2",
+   "src": "af0bc7da68f1"
+  },
+  "sym_eye": {
+   "tr": "c349ba53e711",
+   "src": "4caf048daa04"
+  },
+  "sym_ear": {
+   "tr": "f612917fedcf",
+   "src": "1991c2b7abfe"
+  },
+  "sym_tooth": {
+   "tr": "012f615d8f57",
+   "src": "f9aab9a2f87e"
+  },
+  "sym_skin": {
+   "tr": "7d795d6752cb",
+   "src": "9690f793b6c1"
+  },
+  "sym_urine": {
+   "tr": "6fc68c4f332a",
+   "src": "2ecede80c334"
+  },
+  "sym_women": {
+   "tr": "8cca4a15882e",
+   "src": "6e5e635c271e"
+  },
+  "sym_fear": {
+   "tr": "5c6e4a7753f8",
+   "src": "00e5bbcc1ca2"
+  },
+  "sym_lost": {
+   "tr": "d028253349c0",
+   "src": "a336e8491d82"
+  },
+  "sym_meds_out": {
+   "tr": "6cd97a7574bd",
+   "src": "c5a196548fa2"
+  },
+  "sym_other2": {
+   "tr": "2bc5c962b5de",
+   "src": "819c3216f176"
+  },
+  "q_where": {
+   "tr": "eca2265f1d3d",
+   "src": "6890386a731e"
+  },
+  "side_right": {
+   "tr": "23b0721a159c",
+   "src": "0a0b6d592744"
+  },
+  "side_left": {
+   "tr": "3191b59bee9e",
+   "src": "acb6a1cd5756"
+  },
+  "reg_head": {
+   "tr": "5997b93922dc",
+   "src": "0606268e69be"
+  },
+  "reg_neck": {
+   "tr": "6a2b970354b3",
+   "src": "a3c25497f231"
+  },
+  "reg_chest": {
+   "tr": "f5ac227c2369",
+   "src": "302ff7690217"
+  },
+  "reg_belly": {
+   "tr": "915d974b77e1",
+   "src": "009f28cb9661"
+  },
+  "reg_pelvis": {
+   "tr": "38432d8087a4",
+   "src": "8f9a8a340884"
+  },
+  "reg_back": {
+   "tr": "dc45f8b74298",
+   "src": "95aeb731dbd9"
+  },
+  "reg_arm_r": {
+   "tr": "fb568ef110d5",
+   "src": "2d82da701c43"
+  },
+  "reg_arm_l": {
+   "tr": "c3082575dcf6",
+   "src": "e5aa94d2ba22"
+  },
+  "reg_leg_r": {
+   "tr": "63abc29be1fc",
+   "src": "ac29ec22e6f9"
+  },
+  "reg_leg_l": {
+   "tr": "8cd50e9c8caf",
+   "src": "8f4e328dc91d"
+  },
+  "q_onset": {
+   "tr": "6c98930d5ef5",
+   "src": "e43282c4a86b"
+  },
+  "on_hour": {
+   "tr": "95ec66f5b393",
+   "src": "b992080609c2"
+  },
+  "on_today": {
+   "tr": "b2ed5324316e",
+   "src": "c7da10206038"
+  },
+  "on_days": {
+   "tr": "2f4c18cce91d",
+   "src": "48bdff9ec219"
+  },
+  "on_long": {
+   "tr": "782b5fdb4080",
+   "src": "c7f46c25483e"
+  },
+  "q_pain": {
+   "tr": "d874d9f91abb",
+   "src": "90c8b4b2c956"
+  },
+  "q_breath": {
+   "tr": "189dd0a826de",
+   "src": "7c5296866ab4"
+  },
+  "q_sweat": {
+   "tr": "b403c90f787e",
+   "src": "eec54dc16f19"
+  },
+  "q_spread": {
+   "tr": "2dc6d3b40d6d",
+   "src": "2b98f5944352"
+  },
+  "q_cough": {
+   "tr": "9be8d172a5df",
+   "src": "b0dc940efa03"
+  },
+  "q_chestpain": {
+   "tr": "aceb2dfdb56b",
+   "src": "363c70a4c802"
+  },
+  "q_fever": {
+   "tr": "a59087b26c69",
+   "src": "19bf5702c172"
+  },
+  "q_faint": {
+   "tr": "a020e7556f31",
+   "src": "c4dcef452475"
+  },
+  "q_faint|f": {
+   "tr": "aaba7a8fc50d",
+   "src": "c4dcef452475"
+  },
+  "q_drink": {
+   "tr": "a075250cac78",
+   "src": "9a02f4bae69d"
+  },
+  "q_drink|f": {
+   "tr": "d056295678ae",
+   "src": "9a02f4bae69d"
+  },
+  "q_vomit": {
+   "tr": "32b3a456a62e",
+   "src": "a9300cf42040"
+  },
+  "q_vomit_count": {
+   "tr": "f1f98fb46a9e",
+   "src": "55ece2ade560"
+  },
+  "cnt_1": {
+   "tr": "896b49e144f8",
+   "src": "c20b2894d1b3"
+  },
+  "cnt_3": {
+   "tr": "d002a8b951d8",
+   "src": "7f22e6109c2d"
+  },
+  "cnt_6": {
+   "tr": "a5d78645c4e4",
+   "src": "83bd8aafd06e"
+  },
+  "q_blood_vomit": {
+   "tr": "ae3d2ccdb602",
+   "src": "b4e8a873c133"
+  },
+  "q_bleed_now": {
+   "tr": "6bfd65a7056b",
+   "src": "cedc58136f21"
+  },
+  "q_head_hit": {
+   "tr": "573622bdf3df",
+   "src": "004c4da90419"
+  },
+  "q_one_side": {
+   "tr": "9ce716fcb712",
+   "src": "52b809846eb4"
+  },
+  "q_speech": {
+   "tr": "6535612bc760",
+   "src": "8567fc7f2fe4"
+  },
+  "q_walk": {
+   "tr": "7b2b4a920e1b",
+   "src": "81921bb89189"
+  },
+  "q_walk|f": {
+   "tr": "860372fb2e79",
+   "src": "81921bb89189"
+  },
+  "q_sun": {
+   "tr": "5acb585a9526",
+   "src": "d1b6dd002d4b"
+  },
+  "q_sun|f": {
+   "tr": "e64a93a6763a",
+   "src": "d1b6dd002d4b"
+  },
+  "q_headache": {
+   "tr": "5f8ebed55092",
+   "src": "5926ca2403ad"
+  },
+  "q_cramps": {
+   "tr": "21d8910029fc",
+   "src": "42bd6553101b"
+  },
+  "q_lost": {
+   "tr": "20387b6e9af5",
+   "src": "4b39e59e9b96"
+  },
+  "q_free": {
+   "tr": "f4687d54a978",
+   "src": "a8fcb8284f26"
+  },
+  "free_mic_start": {
+   "tr": "a1565eb13557",
+   "src": "336545f48173"
+  },
+  "free_mic_stop": {
+   "tr": "937c54283ddf",
+   "src": "cad287a05582"
+  },
+  "free_or_type": {
+   "tr": "025b635347b4",
+   "src": "64fa56cdfc58"
+  },
+  "free_heard": {
+   "tr": "d6f090c588e4",
+   "src": "6cbe9ed6067b"
+  },
+  "free_ok_q": {
+   "tr": "89d5e998ae17",
+   "src": "98694537bc29"
+  },
+  "free_no_speech": {
+   "tr": "7859790342f6",
+   "src": "ce10f26d555b"
+  },
+  "free_nomic": {
+   "tr": "7918ef8f2e5e",
+   "src": "f2b538974751"
+  },
+  "q_allergy": {
+   "tr": "133c02e65012",
+   "src": "03d80af02924"
+  },
+  "q_allergy_what": {
+   "tr": "3b23960a42ba",
+   "src": "a3e9b77cbff0"
+  },
+  "al_med": {
+   "tr": "c639d14abb72",
+   "src": "cee7bb8764b0"
+  },
+  "al_food": {
+   "tr": "fa54e20bc5d7",
+   "src": "0dba929973b5"
+  },
+  "al_other": {
+   "tr": "3fdd503a4acd",
+   "src": "4a45cf08cda2"
+  },
+  "q_meds": {
+   "tr": "83c94b41dd8d",
+   "src": "a35d0000cbd3"
+  },
+  "q_meds|f": {
+   "tr": "8b638251914d",
+   "src": "a35d0000cbd3"
+  },
+  "q_meds_what": {
+   "tr": "3554403975ce",
+   "src": "5b7f3cc0e3b7"
+  },
+  "md_blood": {
+   "tr": "34837a1e86cc",
+   "src": "9e30d5c4ed68"
+  },
+  "md_diab": {
+   "tr": "02c4eb1eda96",
+   "src": "8d786d57a0f2"
+  },
+  "md_heart": {
+   "tr": "0ccd2528b060",
+   "src": "09dd3f7abc32"
+  },
+  "md_lung": {
+   "tr": "da61de080004",
+   "src": "d006902db263"
+  },
+  "md_other": {
+   "tr": "72cc4975eb56",
+   "src": "ad9ad6abae63"
+  },
+  "q_cond": {
+   "tr": "5f22a765ad09",
+   "src": "875d18b1e022"
+  },
+  "cd_diab": {
+   "tr": "a9d8de315056",
+   "src": "03734d5338d8"
+  },
+  "cd_heart": {
+   "tr": "369f40bb9741",
+   "src": "e8a5c8730469"
+  },
+  "cd_bp": {
+   "tr": "69deee467e04",
+   "src": "1bc084fae788"
+  },
+  "cd_lung": {
+   "tr": "fd67d5b1500f",
+   "src": "bb66e89281da"
+  },
+  "cd_kidney": {
+   "tr": "c1ea17293439",
+   "src": "9c050a1095aa"
+  },
+  "cd_none": {
+   "tr": "89ced0e3d191",
+   "src": "9110886622bb"
+  },
+  "q_preg": {
+   "tr": "39f7596a6281",
+   "src": "ea06c98f3e02"
+  },
+  "q_fasting": {
+   "tr": "841207a4f02d",
+   "src": "8b068f13f533"
+  },
+  "q_meal": {
+   "tr": "185dd890d199",
+   "src": "f31238793868"
+  },
+  "ml_2": {
+   "tr": "95ae665caf33",
+   "src": "d68dcbb7cc07"
+  },
+  "ml_6": {
+   "tr": "ac0e8d6e7d32",
+   "src": "e7c46859de2c"
+  },
+  "ml_more": {
+   "tr": "45b319eb85ba",
+   "src": "65978787eba5"
+  },
+  "confirm_q": {
+   "tr": "c5a33e5180b5",
+   "src": "d067273a422e"
+  },
+  "q_group": {
+   "tr": "e862619b523e",
+   "src": "2f4284f38033"
+  },
+  "q_card": {
+   "tr": "d89ccd61cb99",
+   "src": "25a5e2998788"
+  },
+  "end_patient": {
+   "tr": "193e0a4e8702",
+   "src": "db2b43c83e9f"
+  },
+  "give_back": {
+   "tr": "e0af9666a4b4",
+   "src": "b68bd3bcbb35"
+  },
+  "self_code_title": {
+   "tr": "a90fb8bae74c",
+   "src": "ded6d3570fff"
+  },
+  "self_code_hint": {
+   "tr": "f83699b07852",
+   "src": "9f5e60373c33"
+  },
+  "poster_scan": {
+   "tr": "360346593e60",
+   "src": "4316ddaa7f1b"
+  },
+  "t_hello": {
+   "tr": "d1875bb8e4f2",
+   "src": "ac1a86c73675"
+  },
+  "t_staff": {
+   "tr": "f0ee1731bafd",
+   "src": "51aea0a811e5"
+  },
+  "t_tablet": {
+   "tr": "9a25fe6b3708",
+   "src": "9e301d4e3705"
+  },
+  "t_answer_how": {
+   "tr": "8bd853c311b2",
+   "src": "012590d00fca"
+  },
+  "t_answer_how|f": {
+   "tr": "31c7481441f0",
+   "src": "012590d00fca"
+  },
+  "t_understand": {
+   "tr": "4f36cfc30164",
+   "src": "aa7595c0f687"
+  },
+  "t_calm": {
+   "tr": "6ee6e5dbdd8c",
+   "src": "a2aced9c909f"
+  },
+  "t_interp": {
+   "tr": "3880999d4ba9",
+   "src": "125767b7382b"
+  },
+  "t_pain_q": {
+   "tr": "4fae18f81f66",
+   "src": "3d452d752b3e"
+  },
+  "t_dizzy_q": {
+   "tr": "dc45a2aed6a0",
+   "src": "469975a914e3"
+  },
+  "t_fall_q": {
+   "tr": "b10752bc29e4",
+   "src": "61493be013aa"
+  },
+  "t_fall_q|f": {
+   "tr": "2c622c34e34f",
+   "src": "61493be013aa"
+  },
+  "t_diab_q": {
+   "tr": "f051758613d2",
+   "src": "09edd85613b8"
+  },
+  "t_heart_q": {
+   "tr": "f5fcaf4fe9db",
+   "src": "fdb3c23e7033"
+  },
+  "t_meds_show": {
+   "tr": "7483967f47ef",
+   "src": "26515165f393"
+  },
+  "t_drank_q": {
+   "tr": "7887339a2a87",
+   "src": "35fa8387f394"
+  },
+  "t_cool": {
+   "tr": "eacf6b493f1d",
+   "src": "f26304d75c73"
+  },
+  "t_shade": {
+   "tr": "9ef7fb0922f1",
+   "src": "4262711859e6"
+  },
+  "t_drink_slow": {
+   "tr": "6d184887f8b0",
+   "src": "4ab113fe7028"
+  },
+  "t_clothes": {
+   "tr": "e5393a54e10e",
+   "src": "f53ee37d9549"
+  },
+  "t_sit": {
+   "tr": "cb48fe0cb103",
+   "src": "33f1243acfce"
+  },
+  "t_lie": {
+   "tr": "2ddac5a25512",
+   "src": "5603f0df5425"
+  },
+  "t_still": {
+   "tr": "1e5db3d97a0c",
+   "src": "35b009bdf270"
+  },
+  "t_bp": {
+   "tr": "ccd514dfc61c",
+   "src": "7c97da8ce167"
+  },
+  "t_temp": {
+   "tr": "f1e48ab90d55",
+   "src": "3ce8b86145e0"
+  },
+  "t_finger": {
+   "tr": "25580a74c1e0",
+   "src": "681296e491e6"
+  },
+  "t_breathe_deep": {
+   "tr": "804ea8da443e",
+   "src": "aec56506b7dc"
+  },
+  "t_needle": {
+   "tr": "3af4c29b2fb4",
+   "src": "db874200afef"
+  },
+  "t_uncover": {
+   "tr": "78b1ff2428e0",
+   "src": "3fc6c44653d4"
+  },
+  "t_ok_q": {
+   "tr": "e39a168b44dd",
+   "src": "0360ad218bde"
+  },
+  "t_family_q": {
+   "tr": "63dd71b0f551",
+   "src": "2c4e5b41f1f7"
+  },
+  "t_card": {
+   "tr": "42c9de225bf4",
+   "src": "3f67d8e428f0"
+  },
+  "t_phone_q": {
+   "tr": "b1d379f3912d",
+   "src": "8fa84f7c9640"
+  },
+  "t_inform_group": {
+   "tr": "96dbfe569735",
+   "src": "8eb28584980e"
+  },
+  "t_lost_q": {
+   "tr": "fe6f8483c372",
+   "src": "dc582426ee2f"
+  },
+  "t_stay_here": {
+   "tr": "ea2e6601b106",
+   "src": "aca0802d6232"
+  },
+  "t_female_staff_q": {
+   "tr": "9aadd118a2b7",
+   "src": "19a75f10594d"
+  },
+  "t_female_staff_q|f": {
+   "tr": "b47ad77fdbe4",
+   "src": "19a75f10594d"
+  },
+  "t_female_coming": {
+   "tr": "0c3c954c5ec3",
+   "src": "8cf4097155e2"
+  },
+  "t_companion_stay": {
+   "tr": "2d1c0aabe41c",
+   "src": "15e13fdb2ad7"
+  },
+  "t_private": {
+   "tr": "049799be2567",
+   "src": "f4ee79e16704"
+  },
+  "t_wait": {
+   "tr": "945196d68e65",
+   "src": "25a26ce8f0c2"
+  },
+  "t_hospital": {
+   "tr": "0835d4d88a3a",
+   "src": "e7ca5e964ce9"
+  },
+  "t_explain_interp": {
+   "tr": "00c3513c94a9",
+   "src": "6c9fe0b5a653"
+  },
+  "t_better_q": {
+   "tr": "1281a361503b",
+   "src": "fc97a5f033f2"
+  },
+  "t_thanks": {
+   "tr": "7415c709a013",
+   "src": "14da4083357e"
+  },
+  "f_help_q": {
+   "tr": "8d4e86ac8cf6",
+   "src": "4d74faae7427"
+  },
+  "f_follow": {
+   "tr": "45c54ccb9060",
+   "src": "fef5c9f3bc0c"
+  },
+  "f_hotel_card_q": {
+   "tr": "d99a58898063",
+   "src": "c2a59da6cd58"
+  },
+  "f_toilet": {
+   "tr": "bdaeb9d80a43",
+   "src": "fde1d639f2bc"
+  },
+  "f_water": {
+   "tr": "b814f0510587",
+   "src": "6388c530235c"
+  },
+  "f_medical": {
+   "tr": "99ee29b2740d",
+   "src": "16c743cf269a"
+  },
+  "f_shade": {
+   "tr": "b106e6abdc1e",
+   "src": "93a05659b826"
+  },
+  "f_drink": {
+   "tr": "454a4730801a",
+   "src": "478514456a7d"
+  },
+  "f_rest": {
+   "tr": "f56cf7f5f2f8",
+   "src": "19394d61b6e4"
+  },
+  "f_call_medic": {
+   "tr": "29beccfa3b2f",
+   "src": "c6c7c25bc970"
+  },
+  "f_ritual_ref": {
+   "tr": "916e5cc9a7eb",
+   "src": "17a396a41579"
+  }
+ }
+}

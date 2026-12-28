@@ -1,7 +1,7 @@
 {
-  "name": "Sila – Verständigung bei Hajj und Umrah",
+  "name": "Sila – communication aid for Hajj and Umrah",
   "short_name": "Sila",
-  "description": "MVP v0.6 (Demo): Selbstauskunft und Gespräch in den Sprachen der Pilger, mit einer gemeinsamen Übergabe",
+  "description": "Demo: self-report and conversation in the languages of the pilgrims, with one shared handover for staff",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -16,7 +16,7 @@
  * Prüfung der Vollständigkeit: node tools/check_lang.js ur
  */
 (window.SILA_LANG = window.SILA_LANG || {}).ur = {
-  meta: { name: "اردو", author: "Claude (KI-Entwurf)", updated: "2026-11-14", status: "ungeprüft" },
+  meta: { name: "اردو", author: "Claude (KI-Entwurf)", updated: "2026-12-26", status: "teilweise durchgesehen; Stand je Satz in ur.status.json" },
   P: {
     "lang_pick": "براہ کرم اپنی زبان چنئے۔",
     "lang_confirm": "آپ کی زبان: {lang}۔ کیا یہ درست ہے؟",

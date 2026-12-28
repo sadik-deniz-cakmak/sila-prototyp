@@ -24,7 +24,7 @@ Pilgerinnen und Pilger bei Hajj und Umrah in Mekka und Medina. Viele sind älter
    - „Personal" sind Pflegekräfte, Ärztinnen, Ärzte und Sanitäter.
    - „religiöse Beratung" ist der amtliche Dienst, der Fragen zu den Riten beantwortet.
    - „Sanitätsstation" ist eine Erste-Hilfe- oder Sanitätsstelle im Freien.
-9. **Zahlen.** Ziffern wie im Quelltext (0, 1, 2, 10), weil die App dieselben Ziffern auf den Knöpfen zeigt.
+9. **Zahlen.** Ziffern in der Schreibweise, die für die Sprache in `content.js` festgelegt ist (`LANGS`, Angabe `digits`): Bengalisch und Persisch mit eigenen Ziffern, alle anderen mit 0, 1, 2, 10. Die App zeigt dieselben Ziffern auf den Knöpfen. Zahlwörter bleiben, wo eine Prüferin oder ein Prüfer sie gewählt hat.
 10. **Schrift.** Eigene Schrift der Sprache, keine Umschrift. Persisch mit persischen Buchstaben (ی, ک), Hausa in Boko-Schreibung mit ɓ, ɗ, ƙ und ƴ, Urdu mit Urdu-Satzzeichen (۔ ؟ ،).
 11. **Knöpfe kurz.** `yes`, `no`, `unknown`, `done`, `ok`, `back`, `skip`, `sex_f`, `sex_m`, `women_btn`, `human_btn`, `free_mic_start`, `free_mic_stop` stehen auf Knöpfen und bleiben so kurz wie möglich.
 
@@ -44,6 +44,14 @@ Pilgerinnen und Pilger bei Hajj und Umrah in Mekka und Medina. Viele sind älter
 - Ein Schlüssel je Zeile, in der Reihenfolge von `content.js`. Texte in doppelten Anführungszeichen; ein Anführungszeichen im Text wird als `\"` geschrieben oder durch typografische Zeichen der Sprache ersetzt.
 - Kein HTML, keine Zeilenumbrüche im Text.
 - Die arabische Datei enthält zusätzlich den Block `S` mit den Texten der Oberfläche für das Personal.
+
+## Prüfstand je Satz
+
+Hat ein Mensch eine Sprache durchgesehen, liegt neben der Sprachdatei eine Datei `<code>.status.json` (bisher nur `ur.status.json`). Sie nennt jeden Satz, den der Mensch geändert oder bestätigt hat, mit Prüfsummen von Übersetzung und Quelltext zum Zeitpunkt der Durchsicht. Namen stehen dort nicht. Alle anderen Sätze der Datei sind Entwürfe.
+
+- **Geprüftes wird nicht maschinell geändert.** Lautet ein durchgesehener Satz heute anders als bei der Durchsicht, meldet `check_lang.js` einen Fehler, und der automatische Test schlägt fehl.
+- Ändert sich der englische oder deutsche Quelltext eines durchgesehenen Satzes, gibt es einen Hinweis: Die Übersetzung passt dann vielleicht nicht mehr und muss erneut durchgesehen werden.
+- Nach einer neuen Durchsicht trägt man die Sätze ein, die der Mensch gesehen hat, auch die unverändert bestätigten: `node tools/check_lang.js --reviewed ur --date=JJJJ-MM-TT schlüssel1 schlüssel2 …`
 
 ## Prüfen
 

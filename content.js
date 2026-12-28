@@ -1,5 +1,5 @@
 /*
- * Sila – MVP v0.5 – Inhalte
+ * Sila – Inhalte (hier steht die Fassung: VERSION am Ende der Datei)
  *
  * Eine Software, drei Wege, eine Übergabe:
  *   Selbstauskunft – die Person antwortet selbst (Tablet der Klinik oder eigenes Handy)
@@ -311,12 +311,13 @@ window.SILA = (function () {
   var S = {
     app_tag: { en: 'Hajj & Umrah', de: 'Hajj & Umrah' },
     demo_banner: {
-      en: 'Demo. Phrases are drafts, not clinically reviewed; translations are unverified drafts. Do not use with real patients.',
-      de: 'Demo. Die Phrasen sind Entwürfe und klinisch nicht geprüft, die Übersetzungen ungeprüfte Entwürfe. Nicht bei echten Patientinnen und Patienten verwenden.'
+      en: 'Demo. The sentences are drafts, not clinically reviewed; translations are unverified drafts. Do not use with real patients.',
+      de: 'Demo. Die Sätze sind Entwürfe und klinisch nicht geprüft, die Übersetzungen ungeprüfte Entwürfe. Nicht bei echten Patientinnen und Patienten verwenden.'
     },
     for_staff: { en: 'For staff', de: 'Für das Personal' },
     staff_btn: { en: 'Staff', de: 'Personal' },
-    home_btn: { en: 'Start', de: 'Start' },
+    home_btn: { en: 'Home', de: 'Startseite' },
+    doc_title: { en: 'Sila – communication aid for Hajj and Umrah (demo)', de: 'Sila – Verständigung bei Hajj und Umrah (Demo)' },
     menu_btn: { en: 'Menu', de: 'Menü' },
 
     // ----- Startseite -----
@@ -337,6 +338,8 @@ window.SILA = (function () {
     more_title: { en: 'More', de: 'Weiteres' },
     row_poster: { en: 'Self-report on the person’s own phone', de: 'Selbstauskunft auf dem eigenen Handy' },
     row_poster_hint: { en: 'Show or print a poster with a QR code for the waiting area.', de: 'Aushang mit QR-Code für den Wartebereich zeigen oder drucken.' },
+    row_field: { en: 'Phrasebook for volunteers', de: 'Satzbuch für Freiwillige' },
+    row_field_hint: { en: 'For helpers in the field: directions, heat and water, lost group. No case data.', de: 'Für Helfer im Feld: Wegweisung, Hitze und Wasser, verlorene Gruppe. Ohne Falldaten.' },
     row_scan: { en: 'Read the code from a phone', de: 'Code vom Handy einlesen' },
     row_scan_hint: { en: 'Takes the answers from the person’s phone into a case on this device.', de: 'Übernimmt die Antworten vom Handy der Person in einen Fall auf diesem Gerät.' },
     row_sample: { en: 'View a sample case', de: 'Beispielfall ansehen' },
@@ -366,9 +369,29 @@ window.SILA = (function () {
     voice_local: { en: 'on this device', de: 'auf dem Gerät' },
     voice_net: { en: 'from the network', de: 'aus dem Netz' },
     voice_try: { en: 'Play a sample: {lang}', de: 'Probe hören: {lang}' },
+    row_check: { en: 'Device check', de: 'Gerätecheck' },
+    row_check_hint: { en: 'Version, offline storage, voices and camera of this device.', de: 'Fassung, Offline-Speicher, Stimmen und Kamera dieses Geräts.' },
+    check_title: { en: 'Device check', de: 'Gerätecheck' },
+    check_lead: { en: 'What this device can do. Nothing here leaves the device; “Copy as text” helps when you report a problem.', de: 'Was dieses Gerät kann. Nichts davon verlässt das Gerät; „Als Text kopieren" hilft, wenn Sie ein Problem melden.' },
+    version_lbl: { en: 'Version', de: 'Fassung' },
+    check_offline_ready: { en: 'ready: {n} files of this version stored', de: 'bereit: {n} Dateien dieser Fassung im Speicher' },
+    check_offline_none: { en: 'not set up yet', de: 'noch nicht eingerichtet' },
+    check_camera: { en: 'Read a code with the camera', de: 'Code mit der Kamera lesen' },
+    check_wake: { en: 'Keep the screen on', de: 'Bildschirm wach halten' },
+    check_screen: { en: 'Screen', de: 'Bildschirm' },
+    check_browser: { en: 'Browser', de: 'Browser' },
+    check_yes: { en: 'possible', de: 'möglich' },
+    check_no: { en: 'not possible', de: 'nicht möglich' },
+    qr_too_big: { en: 'Too much information for one QR code. Please print the handover or copy it as text.', de: 'Zu viele Angaben für einen QR-Code. Bitte die Übergabe drucken oder als Text kopieren.' },
+    copy_text: { en: 'Copy as text', de: 'Als Text kopieren' },
+    copied: { en: 'Copied to the clipboard.', de: 'In die Zwischenablage kopiert.' },
+    copied_sum: { en: 'Copied to the clipboard. The text contains health information: paste it only into the person’s record.', de: 'In die Zwischenablage kopiert. Der Text enthält Gesundheitsangaben: nur in die Akte der Person einfügen.' },
+    copy_failed: { en: 'Copying is not possible in this browser.', de: 'Kopieren ist in diesem Browser nicht möglich.' },
     err_text: { en: 'Something went wrong. The answers are still here.', de: 'Etwas ist schiefgegangen. Die Antworten sind noch da.' },
     err_menu: { en: 'Open the staff menu', de: 'Menü für das Personal öffnen' },
-    err_reload: { en: 'Reload the page (the case will be lost)', de: 'Seite neu laden (der Fall geht dabei verloren)' },
+    err_reload: { en: 'Reload the page', de: 'Seite neu laden' },
+    sum_restored: { en: 'Page reloaded', de: 'Seite neu geladen' },
+    sum_restored_val: { en: '{n} time(s); the case continued where it was', de: '{n} Mal; der Fall lief an derselben Stelle weiter' },
     no_voice: { en: 'No voice for {lang} on this device: the speaker buttons stay silent.', de: 'Auf diesem Gerät fehlt eine Stimme für {lang}: Die Lautsprecher-Knöpfe bleiben stumm.' },
     no_voice_chip: { en: 'no sound', de: 'ohne Ton' },
     on: { en: 'On', de: 'An' },
@@ -383,7 +406,7 @@ window.SILA = (function () {
     stats_human: { en: 'Requests for a person: {n}', de: 'Anfragen nach einem Menschen: {n}' },
     stats_hint: { en: 'Counters only: language and mode. No answers, no names.', de: 'Nur Zähler: Sprache und Betriebsart. Keine Antworten, keine Namen.' },
     stats_reset: { en: 'Reset', de: 'Zurücksetzen' },
-    principles: { en: 'Fixed phrases only. No diagnosis and no triage suggestion. Case data stay on this device and are deleted when the case ends.', de: 'Nur feste Phrasen. Keine Diagnose und kein Triage-Vorschlag. Falldaten bleiben auf diesem Gerät und werden nach Fallende gelöscht.' },
+    principles: { en: 'Fixed sentences only. No diagnosis and no triage suggestion. Case data stay on this device and are deleted when the case ends.', de: 'Nur feste Sätze. Keine Diagnose und kein Triage-Vorschlag. Falldaten bleiben auf diesem Gerät und werden nach Fallende gelöscht.' },
 
     // ----- Sprachwahl -----
     tlang_title: { en: 'Which language does the person speak?', de: 'Welche Sprache spricht die Person?' },
@@ -417,6 +440,13 @@ window.SILA = (function () {
     to_vitals: { en: 'Enter vital signs', de: 'Vitalzeichen eingeben' },
     to_summary: { en: 'Show handover', de: 'Zur Übergabe' },
     to_talk: { en: 'Continue with the conversation', de: 'Gespräch fortsetzen' },
+    to_talk_start: { en: 'Start the conversation', de: 'Gespräch beginnen' },
+    t_asked_noans: { en: 'asked, no answer recorded', de: 'gefragt, keine Antwort erfasst' },
+    t_shown: { en: 'shown', de: 'gezeigt' },
+    confirmed_code: { en: 'confirmed according to the code from the phone', de: 'laut Code vom Handy bestätigt' },
+    sum_own_time: { en: 'Filled in on the phone', de: 'Am Handy ausgefüllt' },
+    sum_time_read: { en: 'Read in on this device', de: 'Auf diesem Gerät eingelesen' },
+    sum_lang_switch: { en: 'Language changed', de: 'Sprache gewechselt' },
     to_self: { en: 'Start self-report', de: 'Selbstauskunft starten' },
     end_case: { en: 'End case and delete data', de: 'Fall beenden und Daten löschen' },
     end_case_confirm: { en: 'End the case? All answers on this device will be deleted.', de: 'Fall beenden? Alle Antworten auf diesem Gerät werden gelöscht.' },
@@ -504,8 +534,8 @@ window.SILA = (function () {
     missing_value: { en: 'missing', de: 'fehlt' },
     triage_cat: { en: 'Triage category (assigned by staff with the clinic’s system)', de: 'Triage-Kategorie (vergibt das Personal nach dem System der Klinik)' },
     sum_note: {
-      en: 'Pre-translated fixed phrases. Safety answers were repeated to the person; anything not confirmed or not asked is listed under “Still to clarify”. No diagnosis and no triage suggestion by the system. Demo version, not validated.',
-      de: 'Vorübersetzte feste Phrasen. Sicherheitsantworten wurden der Person wiederholt; was nicht bestätigt oder nicht gefragt wurde, steht unter „Noch zu klären". Keine Diagnose und kein Triage-Vorschlag durch das System. Demo-Fassung, nicht validiert.'
+      en: 'Pre-translated fixed sentences. Safety answers were repeated to the person; anything not confirmed or not asked is listed under “Still to clarify”. No diagnosis and no triage suggestion by the system. Demo version, not validated.',
+      de: 'Vorübersetzte feste Sätze. Sicherheitsantworten wurden der Person wiederholt; was nicht bestätigt oder nicht gefragt wurde, steht unter „Noch zu klären". Keine Diagnose und kein Triage-Vorschlag durch das System. Demo-Fassung, nicht validiert.'
     },
     qr_hint: { en: 'QR code: compact record without a name, for transfer to the record system.', de: 'QR-Code: kompakter Datensatz ohne Namen, zur Übernahme ins Aktensystem.' },
     qr_data: { en: 'Show QR content', de: 'Inhalt des QR-Codes anzeigen' },
@@ -596,6 +626,7 @@ window.SILA = (function () {
     scan_load: { en: 'Take over', de: 'Übernehmen' },
     scan_sample: { en: 'Load sample code', de: 'Beispielcode laden' },
     scan_bad: { en: 'This is not a valid Sila code.', de: 'Das ist kein gültiger Sila-Code.' },
+    scan_cam: { en: 'The camera is not available or not allowed. Allow the camera in the browser, or paste the code as text.', de: 'Die Kamera ist nicht verfügbar oder nicht erlaubt. Bitte die Kamera im Browser erlauben oder den Code als Text einfügen.' },
     scan_ok: { en: 'Self-report taken over from the phone. Continue with vital signs or the conversation.', de: 'Selbstauskunft vom Handy übernommen. Weiter mit Vitalzeichen oder Gespräch.' },
 
     // ----- Über Sila -----
@@ -617,7 +648,7 @@ window.SILA = (function () {
     ab_6t: { en: 'One workflow for the emergency department', de: 'Ein Ablauf für die Notaufnahme' },
     ab_6x: { en: 'Self-report in the waiting area, then vital signs and conversation in the same case.', de: 'Selbstauskunft im Wartebereich, danach Vitalzeichen und Gespräch im selben Fall.' },
     ab_7t: { en: 'Safety', de: 'Sicherheit' },
-    ab_7x: { en: 'Allergies, medication, pregnancy and fasting are repeated and confirmed. Missing required values are flagged.', de: 'Allergien, Medikamente, Schwangerschaft und Fasten werden wiederholt und bestätigt. Fehlende Pflichtwerte werden angezeigt.' },
+    ab_7x: { en: 'Allergies, medication, known conditions and pregnancy are repeated and confirmed. Missing required values are flagged.', de: 'Allergien, Medikamente, Vorerkrankungen und Schwangerschaft werden wiederholt und bestätigt. Fehlende Pflichtwerte werden angezeigt.' },
     ab_8t: { en: 'Handover', de: 'Übergabe' },
     ab_8x: { en: 'Summary with a QR code without a name, and a printout. A link to the patient record follows with the partners.', de: 'Zusammenfassung mit QR-Code ohne Namen und Ausdruck. Die Anbindung an die Patientenakte folgt mit den Partnern.' },
     ab_9t: { en: 'Ask for a person', de: 'Person anfordern' },
@@ -628,8 +659,9 @@ window.SILA = (function () {
     ab_11x: { en: 'A poster with a QR code starts the self-report on the person’s phone. The result comes to the staff as a code.', de: 'Ein Aushang mit QR-Code startet die Selbstauskunft auf dem Handy der Person. Das Ergebnis kommt als Code zum Personal.' },
     ab_12t: { en: 'Rules', de: 'Regeln' },
     ab_12x: { en: 'No diagnosis and no triage suggestion. No religious rulings by the system. Case data stay on the device and are deleted when the case ends.', de: 'Keine Diagnose und kein Triage-Vorschlag. Keine religiösen Auskünfte durch das System. Falldaten bleiben auf dem Gerät und werden nach Fallende gelöscht.' },
-    ab_l1: { en: 'Phrases are not clinically reviewed.', de: 'Die Phrasen sind klinisch nicht geprüft.' },
-    ab_l2: { en: 'All translations are unverified drafts.', de: 'Alle Übersetzungen sind ungeprüfte Entwürfe.' },
+    ab_feedback: { en: 'Feedback on this demo is welcome:', de: 'Rückmeldungen zu dieser Demo sind willkommen:' },
+    ab_l1: { en: 'The sentences are not clinically reviewed.', de: 'Die Sätze sind klinisch nicht geprüft.' },
+    ab_l2: { en: 'The translations are drafts. Only Urdu has been reviewed by a university lecturer of the language; newer sentences not yet.', de: 'Die Übersetzungen sind Entwürfe. Nur Urdu hat ein Lektor für diese Sprache durchgesehen; neuere Sätze noch nicht.' },
     ab_l3: { en: 'Pictograms are placeholders and not yet tested with pilgrims.', de: 'Die Piktogramme sind Platzhalter und noch nicht mit Pilgern getestet.' },
     ab_l4: { en: 'Audio uses the device voice instead of recorded, checked audio.', de: 'Das Vorlesen nutzt die Gerätestimme statt geprüfter Aufnahmen.' },
     ab_l5: { en: 'No link to a patient record or an interpreter pool yet.', de: 'Noch keine Anbindung an eine Patientenakte oder einen Dolmetscherpool.' },
@@ -900,7 +932,11 @@ window.SILA = (function () {
   // Eingesprochene oder geprüfte synthetische Aufnahmen. Sobald es sie gibt, hier je Sprache und
   // Phrase eintragen, z. B. AUDIO.ur = { q_breath: 'audio/ur/q_breath.mp3', lang_name: 'audio/ur/lang_name.mp3' }.
   // Die App spielt dann die Aufnahme statt der Gerätestimme ab. Dateien auch in sw.js aufnehmen.
+  // Format seit v0.10.0: AUDIO[sprache][satz] = Pfad; AUDIO[sprache][satz + '|f'] = weibliche Form desselben Satzes;
+  // AUDIO[sprache].lang_name = Name der Sprache für die Sprachwahl. Fehlt ein Satz, liest die Stimme des Geräts.
   var AUDIO = {};
+  // Adresse für Rückmeldungen zur Demo (Seite „Was Sila mitbringt"), in zwei Teilen: vor und nach dem @
+  var FEEDBACK = ['deniz99cakmak', 'outlook.de'];
 
   Q.more.options = SYMPTOMS2.map(function (s) { return s.id; });
 
@@ -928,7 +964,7 @@ window.SILA = (function () {
 
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
-    SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.9.2'
+    SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO, FEEDBACK: FEEDBACK,
+    FREE_LANGS: FREE_LANGS, VERSION: '0.10.0'
   };
 })();
