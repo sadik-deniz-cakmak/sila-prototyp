@@ -103,6 +103,7 @@
       staffLang: SL[sl] ? sl : 'de',
       women: !OWN && pref('women', '0') === '1',
       tts: pref('tts', '0') === '1',
+      netvoice: !OWN && pref('netvoice', '0') === '1',
       mode: null, sex: null, sexBy: null, code: null, sample: false,
       selLang: null, pLang: 'en', consent: null,
       symptoms: [], queue: [], qi: 0,
@@ -298,8 +299,8 @@
   function mark(ok) {
     return ' <span class="' + (ok ? 'okmark' : 'warnmark') + '">' + (ok ? '✓ ' + S('confirmed') : '⚠ ' + S('not_confirmed')) + '</span>';
   }
-  function row(label, ctrl, hint) {
-    return '<div class="row"><div class="row-l"><strong>' + label + '</strong>' + (hint ? '<small>' + hint + '</small>' : '') + '</div><div class="row-c">' + ctrl + '</div></div>';
+  function row(label, ctrl, hint, cls) {
+    return '<div class="row' + (cls ? ' ' + cls : '') + '"><div class="row-l"><strong>' + label + '</strong>' + (hint ? '<small>' + hint + '</small>' : '') + '</div><div class="row-c">' + ctrl + '</div></div>';
   }
   function toggle(key, on) {
     return '<button class="toggle' + (on ? ' on' : '') + '" data-act="toggle" data-val="' + key + '" aria-pressed="' + on + '"><span>' + S(on ? 'on' : 'off') + '</span></button>';
@@ -357,7 +358,8 @@
           '<h2 class="sec">' + S('settings_title') + '</h2><div class="settings">' +
           row(S('women_mode'), toggle('women', st.women), S('women_mode_hint')) +
           row(S('tts'), toggle('tts', st.tts), S('tts_hint')) +
-          row(S('voices'), voiceStatus()) +
+          row(S('netvoice'), toggle('netvoice', st.netvoice), S('netvoice_hint')) +
+          row(S('voices'), voiceStatus(), '', voiceList() ? 'row-open' : '') + voiceList() +
           row(S('offline'), '<span class="status s-' + persistState + '">' + S(persist) + '</span>') +
           '</div>' +
           '<h2 class="sec">' + S('stats_title') + '</h2><div class="settings statsbox">' + statsHtml + '<p class="small">' + S('stats_hint') +
@@ -945,7 +947,7 @@
     }
     if (st.screen === 'main') { go(st.women ? 'consent' : 'sex'); return; }
     if (st.screen === 'sex') { go('consent'); return; }
-    if (st.screen === 'consent') { go('langconfirm'); return; }
+    if (st.screen === 'consent') { go(st.selLang ? 'langconfirm' : 'lang'); return; }
     if (st.screen === 'langconfirm') { st.selLang = null; st.pLang = 'en'; go('lang'); }
   }
 
@@ -1452,20 +1454,61 @@
     try {
       var list = window.speechSynthesis.getVoices();
       if (!list || !list.length) return false;
-      voices = Object.create(null);
-      for (var i = 0; i < list.length; i++) {
-        var p = String(list[i].lang || '').toLowerCase().slice(0, 2);
-        voices[p === 'in' ? 'id' : p] = true;   // „in" ist das alte Kürzel mancher Android-Geräte für Indonesisch
-      }
+      voices = [];
+      for (var i = 0; i < list.length; i++) voices.push(list[i]);
       return true;
     } catch (e) { return false; }
+  }
+  function voiceLang(v) {
+    var p = String(v.lang || '').toLowerCase().slice(0, 2);
+    return p === 'in' ? 'id' : p;   // „in" ist das alte Kürzel mancher Android-Geräte für Indonesisch
+  }
+  // Welche Stimme liest vor? Seit v0.9.1 wählt die App sie selbst, statt es dem Browser zu überlassen.
+  // Ab Werk nur Stimmen, die auf dem Gerät laufen: Der vorgelesene Text (auch eine Rückbestätigung mit der Antwort
+  // der Person) verlässt das Gerät dann nicht. Stimmen aus dem Netz, die am Rechner oft besser klingen, gibt es nur
+  // mit dem Schalter „Stimmen aus dem Netz zulassen" auf der Startseite; er ist für Vorführungen gedacht.
+  function pickVoice(code) {
+    if (!voices) return null;
+    var bcp = LANG[code].bcp.toLowerCase();
+    var want = bcp.slice(0, 2);
+    var c = voices.filter(function (v) { return voiceLang(v) === want && (st.netvoice || v.localService !== false); });
+    if (!c.length) return null;
+    var rank = function (v) {
+      var n = String(v.name || '');
+      var exact = String(v.lang || '').toLowerCase().replace('_', '-') === bcp ? 0 : 1;
+      // mit Schalter: erst „Natural", dann „Google", dann andere Netz-Stimmen, dann lokale; ohne Schalter: die Standardstimme zuerst
+      var kind = st.netvoice ? (/natural/i.test(n) ? 0 : /google/i.test(n) ? 1 : v.localService === false ? 2 : 3) : (v.default ? 0 : 1);
+      return kind * 2 + exact;
+    };
+    return c.slice().sort(function (a, b) { return rank(a) - rank(b); })[0];
   }
   // true = Stimme oder Aufnahmen vorhanden, false = sicher nicht, null = noch unbekannt
   function hasVoice(code) {
     if (C.AUDIO && C.AUDIO[code]) return true;
     if (!('speechSynthesis' in window)) return false;
     if (!voices) return null;
-    return !!voices[LANG[code].bcp.toLowerCase().slice(0, 2)];
+    return !!pickVoice(code);
+  }
+  // Stimme und Sprache an einem Stück Text setzen; ist die Liste der Stimmen unbekannt, bleibt es bei der Sprache
+  function setVoice(u, code) {
+    if (!voices) loadVoices();   // Liste beim Laden noch leer gewesen: jetzt noch einmal fragen
+    var v = pickVoice(code);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = LANG[code].bcp;
+  }
+  // Startseite: je Sprache, welche Stimme liest und wo sie läuft, mit einem Knopf für eine Hörprobe.
+  // So ist sofort zu sehen und zu hören, was der Schalter „Stimmen aus dem Netz zulassen" bewirkt.
+  function voiceList() {
+    if (!voices) return '';
+    var rows = C.LANGS.map(function (l) {
+      var v = pickVoice(l.code);
+      if (!v) return '';
+      var name = String(v.name || v.lang || '').replace(/\s+-\s+.*$/, '');
+      var who = langStaff(l);
+      return '<div class="voice"><span class="voice-l"><strong>' + esc(who) + '</strong><small><bdi>' + esc(name) + '</bdi> · ' +
+        S(v.localService === false ? 'voice_net' : 'voice_local') + '</small></span>' +
+        '<button class="say" data-act="say" data-val="lang:' + l.code + '" aria-label="' + S('voice_try', { lang: esc(who) }) + '">' + ic('speaker') + '</button></div>';
+    }).join('');
+    return rows ? '<div class="voicelist">' + rows + '</div>' : '';
   }
   function voiceStatus() {
     var known = C.LANGS.map(function (l) { return hasVoice(l.code); });
@@ -1499,14 +1542,20 @@
       return true;
     } catch (e) { return false; }
   }
+  // Laufendes Vorlesen nur abbrechen, wenn wirklich etwas läuft oder wartet. Ein Abbruch ohne Anlass direkt vor dem
+  // nächsten Stück ließ Chrome gelegentlich dessen Anfang verschlucken (gemessen am 27.12.2026: „interrupted").
+  function stopSpeaking() {
+    var ss = window.speechSynthesis;
+    if (ss.speaking || ss.pending) ss.cancel();
+  }
   function speak(text, lang, el) {
     lang = lang || st.pLang;
     if (!text || !('speechSynthesis' in window)) return;
     if (hasVoice(lang) === false) { markMute(el); return; }
     try {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       var u = new SpeechSynthesisUtterance(text);
-      u.lang = LANG[lang].bcp;
+      setVoice(u, lang);
       markPlaying(el, true);
       u.onend = u.onerror = function () { markPlaying(el, false); };
       window.speechSynthesis.speak(u);
@@ -1519,11 +1568,11 @@
     parts = parts.filter(function (p) { return p.text && hasVoice(p.lang) !== false; });
     if (!parts.length) { markMute(el); return; }
     try {
-      window.speechSynthesis.cancel();
+      stopSpeaking();
       markPlaying(el, true);
       parts.forEach(function (p, i) {
         var u = new SpeechSynthesisUtterance(p.text);
-        u.lang = LANG[p.lang].bcp;
+        setVoice(u, p.lang);
         u.onstart = function () { markReading(p.mark, true); };
         u.onend = u.onerror = function () { markReading(p.mark, false); if (i === parts.length - 1) markPlaying(el, false); };
         window.speechSynthesis.speak(u);
@@ -1621,9 +1670,11 @@
     if (st.talk.pend && screen !== 'talk' && screen !== 'tshow') tFlush();
     if (screen !== 'staffmenu') st.notice = null;
     if (screen === 'selfcode' && OWN && !ownSaved) saveOwn();
+    var prev = st.screen;
     st.screen = screen;
     log('screen', screen);
-    render();
+    // Wirft die neue Ansicht beim Zeichnen, bleibt der Zustand bei der Seite, die noch zu sehen ist
+    try { render(); } catch (e) { st.screen = prev; throw e; }
     shownAt = Date.now();
     window.scrollTo(0, 0);
     // automatisches Vorlesen nur beim Seitenwechsel, nicht bei jedem Antippen
@@ -1642,7 +1693,7 @@
       case 'new-field': startCase('field'); st.talk.profile = 'field'; go('tlang'); break;
       case 'sample': sampleCase(); go('summary'); break;
       case 'staffLang': if (SL[v]) { staffParam = null; st.staffLang = v; setPref('staffLang', v); render(); } break;
-      case 'toggle': if (v === 'women' || v === 'tts') { st[v] = !st[v]; setPref(v, st[v] ? '1' : '0'); render(); } break;
+      case 'toggle': if (v === 'women' || v === 'tts' || v === 'netvoice') { st[v] = !st[v]; setPref(v, st[v] ? '1' : '0'); render(); } break;
       case 'stats-reset': setPref('stats', ''); render(); break;
       case 'go': if (VIEWS[v]) go(v); break;
       case 'lang': chooseLang(v); break;
@@ -1713,6 +1764,9 @@
       case 'talk-self':
         if (!selfOpen() || st.mode === 'field') break;
         st.mode = 'self';
+        // Noch keine Sprache gewählt (Fall als Gespräch begonnen, erst gemessen): zuerst die Sprachwahl der Person.
+        // Ohne das liefe die Selbstauskunft auf Englisch, und „Zurück" von der Einwilligung führte ins Leere.
+        if (!st.selLang) { go('lang'); break; }
         if (st.pending) go('confirm');
         else if (st.queue[st.qi] !== undefined) go('q');
         else go(st.consent === 'yes' ? (st.sex ? 'main' : 'sex') : 'consent');
@@ -1779,9 +1833,93 @@
       case 'dlg-yes': resetCase(true); break;
       case 'dlg-no': st.dialog = null; render(); break;
       case 'end-now': resetCase(true); break;
+      // nur für „Zurück" des Geräts: Seiten ohne Fall und den Beispielfall verlassen, ohne etwas zu zählen
+      case 'end-now-quiet': if (!st.startedAt || st.sample) resetCase(false); break;
       case 'speak': say('@screen', el); break;
       case 'say': say(v, el); break;
+      // ----- Auswege aus dem Fehlerbalken -----
+      case 'err-menu': if (st.startedAt) { st.menuFrom = null; go('staffmenu'); } else go('home'); break;
+      case 'err-reload': if (window.location && window.location.reload) window.location.reload(); break;
     }
+  }
+
+  // ---------- Auffangnetz ----------
+  // Ein Fehler in der Bedienung darf nicht in einer stummen, eingefrorenen Seite enden. Die Antworten bleiben im
+  // Arbeitsspeicher; das Personal bekommt einen Balken in seiner Sprache mit dem Fall-Code und zwei Auswegen.
+  function failBar() {
+    return '<div class="failbar" role="alert" dir="' + SL[st.staffLang].dir + '" lang="' + st.staffLang + '"><span>' + S('err_text') +
+      (st.startedAt && st.code ? ' <strong>' + esc(st.code) + '</strong>' : '') + '</span>' +
+      '<button data-act="err-menu">' + S(st.startedAt ? 'err_menu' : 'home_btn') + '</button>' +
+      '<button data-act="err-reload">' + S('err_reload') + '</button></div>';
+  }
+  function run(a, v, el) {
+    try { act(a, v, el); } catch (e) {
+      try { if (window.console && window.console.error) window.console.error(e); } catch (x) { /* ohne Konsole weiter */ }
+      st.dialog = null;
+      if (String(app.innerHTML).indexOf('class="failbar"') < 0) {
+        // einfügen statt neu aufbauen: Getipptes auf der Seite (Vitalzeichen, eingefügter Code) bleibt stehen
+        if (app.insertAdjacentHTML) app.insertAdjacentHTML('afterbegin', failBar()); else app.innerHTML = failBar() + app.innerHTML;
+      }
+    }
+    if (st.screen !== 'home') guardHistory();
+    keepAwake();
+    applyUpdate();
+  }
+
+  // ---------- Zurück-Taste und Wischgeste des Geräts ----------
+  // Die App ist eine einzige Seite: Ohne das verließe die Zurück-Taste oder ein Wisch vom Rand die Seite, und ein
+  // laufender Fall wäre weg. Sobald eine andere Seite als die Startseite offen ist, liegt deshalb ein eigener Eintrag
+  // im Verlauf. Angelegt wird er im Tipp selbst, weil Browser Einträge ohne Berührung überspringen.
+  // „Zurück" des Geräts bewirkt dann:
+  //   ohne Fall (Aushang, Einlesen, Überblick) und im Beispielfall: zur Startseite
+  //   im Fall auf einer Seite der Person: wie der eigene Zurück-Knopf; hat die Seite keinen, geschieht nichts
+  //   im Fall auf einer Seite des Personals: das Menü für das Personal (dort stehen alle Wege, auch „Zurück")
+  //   bei offener Rückfrage und auf dem eigenen Handy außerhalb der Fragen: nichts
+  // Auf der Startseite bleibt „Zurück" frei.
+  var histGuard = false;
+  function guardHistory() {
+    if (histGuard || !window.history || !window.history.pushState) return;
+    try { window.history.pushState({ sila: 1 }, ''); histGuard = true; } catch (e) { /* ohne Verlauf weiter */ }
+  }
+  function deviceBack() {
+    histGuard = false;
+    if (st.screen === 'home') return;
+    if (!st.dialog && (!st.startedAt || st.sample)) { run('end-now-quiet'); return; }   // zur Startseite, kein neuer Eintrag
+    guardHistory();
+    if (st.dialog) return;
+    if (current && current.patient) { if (current.back) run('back'); return; }
+    if (st.screen !== 'staffmenu') run('staffmenu');
+  }
+
+  // ---------- Bildschirm wach halten, während die Person antwortet ----------
+  // Tablets dunkeln nach kurzer Zeit ab; mit Gerätesperre käme die Person dann allein nicht weiter. Solange eine
+  // Seite der Person offen ist, bleibt der Bildschirm deshalb an, höchstens WAKE_MS nach dem letzten Tipp. Danach
+  // gilt wieder die Abschaltzeit des Geräts, damit ein liegen gelassenes Tablet nicht stundenlang Antworten zeigt.
+  // Nicht auf dem eigenen Handy (Akku der Person) und nicht auf den Seiten des Personals.
+  var WAKE_MS = 5 * 60 * 1000;
+  var wake = null, wakeTimer = 0;
+  function wakeOff() {
+    if (wakeTimer) { clearTimeout(wakeTimer); wakeTimer = 0; }
+    var w = wake;
+    wake = null;
+    if (w && w.release) { try { w.release(); } catch (e) { /* schon frei */ } }
+  }
+  function keepAwake() {
+    var nav = window.navigator || {};
+    if (OWN || !nav.wakeLock || !nav.wakeLock.request) return;
+    var hidden = document.visibilityState && document.visibilityState !== 'visible';
+    if (!st.startedAt || !current || !current.patient || hidden) { wakeOff(); return; }
+    if (wakeTimer) clearTimeout(wakeTimer);
+    wakeTimer = setTimeout(wakeOff, WAKE_MS);
+    if (wake) return;
+    var mine = wake = {};   // Anforderung läuft
+    try {
+      nav.wakeLock.request('screen').then(function (s) {
+        if (wake !== mine) { try { s.release(); } catch (e) { /* schon frei */ } return; }   // inzwischen nicht mehr gewünscht
+        wake = s;
+        if (s.addEventListener) s.addEventListener('release', function () { if (wake === s) wake = null; });
+      }, function () { if (wake === mine) wake = null; });
+    } catch (e) { wake = null; }
   }
 
   app.addEventListener('click', function (e) {
@@ -1791,12 +1929,12 @@
     // nicht. Sonst beantwortet der zweite Tipp eines Doppeltipps die nächste Frage, deren Knopf an derselben
     // Stelle steht. Gilt nur für echte Berührungen, nicht für den automatischen Test.
     if (e.isTrusted && current && current.patient && Date.now() - shownAt < TAP_GUARD_MS) return;
-    act(b.getAttribute('data-act'), b.getAttribute('data-val'), b);
+    run(b.getAttribute('data-act'), b.getAttribute('data-val'), b);
   });
   app.addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-act]:not(button)')) {
       e.preventDefault();
-      act(e.target.getAttribute('data-act'), e.target.getAttribute('data-val'));
+      run(e.target.getAttribute('data-act'), e.target.getAttribute('data-val'));
     }
   });
   app.addEventListener('input', function (e) {
@@ -1825,12 +1963,40 @@
     window.addEventListener('beforeunload', function (e) {
       if (st.startedAt && !st.sample && st.mode !== 'field' && (hasSelf() || st.talk.log.length)) { e.preventDefault(); e.returnValue = ''; }
     });
+    // Der Schalter für die Stimmen gilt für das Gerät: Wird er in einem anderen Fenster umgestellt, zieht dieses
+    // sofort nach. Sonst läse ein schon offenes Fenster bis zum nächsten Fall mit der alten Einstellung weiter.
+    window.addEventListener('storage', function (e) {
+      if (OWN || !e || e.key !== 'sila.netvoice') return;
+      st.netvoice = e.newValue === '1';
+      if (st.screen === 'home' && !st.dialog) render();
+    });
+    window.addEventListener('popstate', deviceBack);
+    // nach dem Aufwachen oder dem Zurückholen des Fensters den Bildschirm wieder wach halten
+    if (document.addEventListener) document.addEventListener('visibilitychange', function () { keepAwake(); });
   }
 
   // ---------- Offline-Betrieb ----------
+  // Die App läuft aus dem Speicher des Geräts (siehe sw.js). Eine neue Fassung lädt der Browser im Hintergrund
+  // vollständig; sobald sie übernommen hat, lädt die Seite einmal neu, aber nur auf der Startseite ohne Fall.
+  // Läuft gerade ein Fall, geschieht das erst, wenn er beendet ist. So gibt es nie gemischte Fassungen.
+  var updateReady = false;
+  function applyUpdate() {
+    if (!updateReady || st.screen !== 'home' || st.startedAt || st.dialog) return;
+    updateReady = false;
+    if (window.location && window.location.reload) window.location.reload();
+  }
   function initOffline() {
     if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) { persistState = 'na'; return; }
     function done(p) { persistState = p; if (st.screen === 'home') render(); }
+    // beim allerersten Einrichten übernimmt der Speicher ebenfalls die Seite: Das ist keine neue Fassung
+    var hadController = !!navigator.serviceWorker.controller;
+    if (navigator.serviceWorker.addEventListener) {
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        updateReady = true;
+        applyUpdate();
+      });
+    }
     navigator.serviceWorker.register('sw.js').then(function () {
       // erst „bereit" heißt: Alle Dateien liegen im Speicher, die App läuft ohne Netz
       return navigator.serviceWorker.ready;

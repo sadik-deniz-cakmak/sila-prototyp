@@ -352,12 +352,23 @@ window.SILA = (function () {
       de: 'Neben jedem Text steht ein Lautsprecher-Knopf. „An" liest zusätzlich jede neue Frage automatisch vor. Die Demo nutzt die Gerätestimme; das echte System spielt geprüfte Aufnahmen ab.'
     },
     say_label: { en: 'Read aloud', de: 'Vorlesen' },
+    netvoice: { en: 'Allow voices from the network', de: 'Stimmen aus dem Netz zulassen' },
+    netvoice_hint: {
+      en: 'For demonstrations only. Off: Sila uses only voices that run on this device, and no text leaves it. On: the browser may send the text that is read aloud to its speech service; on a computer these voices often sound better.',
+      de: 'Nur für Vorführungen. Aus: Sila nutzt nur Stimmen, die auf diesem Gerät laufen; es geht kein Text nach außen. An: Der Browser kann den vorgelesenen Text an seinen Sprachdienst schicken; am Rechner klingen diese Stimmen oft besser.'
+    },
     voices: { en: 'Voices for reading aloud', de: 'Stimmen zum Vorlesen' },
     voices_all: { en: 'available for all {n} languages', de: 'für alle {n} Sprachen vorhanden' },
     voices_some: { en: '{n} of {m} languages; missing: {list}', de: '{n} von {m} Sprachen; es fehlen: {list}' },
     voices_none: { en: 'none: this device cannot read aloud', de: 'keine: Dieses Gerät kann nicht vorlesen' },
     voices_wait: { en: 'checking …', de: 'wird geprüft …' },
     voices_unknown: { en: 'cannot be determined on this device', de: 'auf diesem Gerät nicht feststellbar' },
+    voice_local: { en: 'on this device', de: 'auf dem Gerät' },
+    voice_net: { en: 'from the network', de: 'aus dem Netz' },
+    voice_try: { en: 'Play a sample: {lang}', de: 'Probe hören: {lang}' },
+    err_text: { en: 'Something went wrong. The answers are still here.', de: 'Etwas ist schiefgegangen. Die Antworten sind noch da.' },
+    err_menu: { en: 'Open the staff menu', de: 'Menü für das Personal öffnen' },
+    err_reload: { en: 'Reload the page (the case will be lost)', de: 'Seite neu laden (der Fall geht dabei verloren)' },
     no_voice: { en: 'No voice for {lang} on this device: the speaker buttons stay silent.', de: 'Auf diesem Gerät fehlt eine Stimme für {lang}: Die Lautsprecher-Knöpfe bleiben stumm.' },
     no_voice_chip: { en: 'no sound', de: 'ohne Ton' },
     on: { en: 'On', de: 'An' },
@@ -918,6 +929,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.9.0'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.9.2'
   };
 })();

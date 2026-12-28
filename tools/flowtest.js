@@ -26,8 +26,8 @@ const LANG_FILES = fs.readdirSync(path.join(root, 'lang')).filter(f => /^[a-z]{2
 // ---------- DOM-Attrappe ----------
 function boot(opts) {
   opts = opts || {};
-  const ctx = { scanText: '', store: opts.store || {}, session: opts.session || {} };
-  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => ({ lang: l })), cancel() {}, speak(u) { ctx.spoken = (ctx.spoken || 0) + 1; (ctx.said = ctx.said || []).push(u && u.text); } };
+  const ctx = { scanText: '', store: opts.store || {}, session: opts.session || {}, win: {}, doc: {}, swl: {}, timers: [] };
+  if (opts.voices) opts.speech = { getVoices: () => opts.voices.map(l => (typeof l === 'string' ? { lang: l } : l)), cancel() {}, speak(u) { ctx.spoken = (ctx.spoken || 0) + 1; (ctx.said = ctx.said || []).push(u && u.text); (ctx.usedVoices = ctx.usedVoices || []).push(u && u.voice ? u.voice.name || u.voice.lang : null); } };
   const appEl = {
     innerHTML: '', listeners: {},
     addEventListener(t, f) { this.listeners[t] = f; },
@@ -35,14 +35,24 @@ function boot(opts) {
   };
   const sandbox = {
     console, performance, URLSearchParams, Intl,
-    location: { search: opts.search || '', protocol: 'file:', origin: 'null', pathname: '/index.html' },
-    navigator: {},
+    location: { search: opts.search || '', protocol: opts.protocol || 'file:', origin: 'null', pathname: '/index.html', reload() { ctx.reloads = (ctx.reloads || 0) + 1; } },
+    // opts.wake: Gerät, das den Bildschirm wach halten kann (Antwort sofort, damit der Test ohne Warten auskommt)
+    // opts.sw: Browser mit Offline-Speicher; controller sagt, ob beim Laden schon eine Fassung die Seite bedient
+    navigator: Object.assign({},
+      opts.wake ? { wakeLock: { request() { ctx.wakeReq = (ctx.wakeReq || 0) + 1; const lock = { release() { ctx.wakeRel = (ctx.wakeRel || 0) + 1; } }; return { then(yes) { yes(lock); } }; } } } : {},
+      opts.sw ? { serviceWorker: { controller: opts.sw.controller ? {} : null, register: () => new Promise(() => {}), addEventListener(t, f) { ctx.swl[t] = f; } } } : {}),
+    // Verlauf des Browsers: zählt nur, wie oft die App einen Eintrag anlegt (opts.history === false: Browser ohne Verlauf)
+    history: opts.history === false ? undefined : { pushState() { ctx.pushed = (ctx.pushed || 0) + 1; } },
     localStorage: { getItem: k => (k in ctx.store ? ctx.store[k] : null), setItem: (k, v) => { ctx.store[k] = String(v); } },
     sessionStorage: { getItem: k => (k in ctx.session ? ctx.session[k] : null), setItem: (k, v) => { ctx.session[k] = String(v); }, removeItem: k => { delete ctx.session[k]; } },
-    document: { getElementById: id => (id === 'app' ? appEl : null), documentElement: {} },
+    document: { getElementById: id => (id === 'app' ? appEl : null), documentElement: {}, visibilityState: 'visible', addEventListener(t, f) { ctx.doc[t] = f; } },
     scrollTo() {},
+    addEventListener(t, f) { ctx.win[t] = f; },   // Ereignisse des Fensters (z. B. „storage" aus einem anderen Fenster)
     print() { ctx.printed = (ctx.printed || 0) + 1; },
-    setTimeout: fn => { fn(); return 0; },   // simulierte Dolmetsch-Verbindung sofort „verbunden"
+    // ohne opts.timers läuft jeder Zeitgeber sofort (simulierte Dolmetsch-Verbindung sofort „verbunden");
+    // mit opts.timers wartet er, bis der Test ctx.runTimers() ruft
+    setTimeout: opts.timers ? (fn => { ctx.timers.push(fn); return ctx.timers.length; }) : (fn => { fn(); return 0; }),
+    clearTimeout: id => { if (id) ctx.timers[id - 1] = null; },
     setInterval: () => 0, clearInterval() {}
   };
   // Vorlesen gibt es in der Attrappe nur, wenn der Test Stimmen vorgibt (opts.voices)
@@ -68,6 +78,10 @@ function boot(opts) {
     if (at < 0 || /\sdisabled(\s|>|$)/.test(h.slice(at, h.indexOf('>', at) + 1))) return;
     ctx.raw(act, val);
   };
+  ctx.runTimers = () => { const t = ctx.timers.slice(); ctx.timers.forEach((f, i) => { ctx.timers[i] = null; }); t.forEach(f => f && f()); };
+  ctx.sandbox = sandbox;
+  // fire: Ereignis am Fenster auslösen, wie es der Browser täte
+  ctx.fire = (t, e) => { ok(typeof ctx.win[t] === 'function', 'kein Empfänger für das Fenster-Ereignis ' + t); if (ctx.win[t]) ctx.win[t](e); };
   ctx.type = (attr, key, value) => appEl.listeners.input({ target: { value: String(value), getAttribute: k => (k === attr ? key : null) } });
   ctx.has = (s, msg) => ok(ctx.html().includes(s), msg + ` (erwartet: „${s}")`);
   ctx.hasNot = (s, msg) => ok(!ctx.html().includes(s), msg + ` (unerwartet: „${s}")`);
@@ -318,7 +332,7 @@ click('end');
 click('dlg-yes');
 has('Verständigung in jeder Sprache.', 'nach Fallende zurück am Start');
 ok(!html().includes('38.9'), 'Falldaten nach Fallende gelöscht');
-ok(Object.keys(store).every(k => ['sila.staffLang', 'sila.women', 'sila.tts', 'sila.stats'].includes(k)), 'Browser-Speicher enthält nur Einstellungen und Zähler: ' + Object.keys(store).join(', '));
+ok(Object.keys(store).every(k => ['sila.staffLang', 'sila.women', 'sila.tts', 'sila.netvoice', 'sila.stats'].includes(k)), 'Browser-Speicher enthält nur Einstellungen und Zähler: ' + Object.keys(store).join(', '));
 let stats = JSON.parse(store['sila.stats']);
 ok(stats.n === 1 && stats.lang.en === 1 && stats.mode.self === 1 && stats.human === 1, 'anonymer Zähler nach dem ersten Fall');
 ok(Object.keys(stats).sort().join() === 'human,lang,mode,n,since', 'Zähler enthält nur Sprache, Betriebsart und Anfragen');
@@ -924,6 +938,292 @@ click('end'); click('dlg-yes');
   T2.said = [];
   T2.click('sex', 'm');
   ok(T2.said.length === 1 + C.SYMPTOMS.length, 'automatisches Vorlesen liest auf der Beschwerdetafel auch die Kacheln');
+}
+
+// ---------- 6i. Stimmen: ab Werk nur vom Gerät; Stimmen aus dem Netz nur mit Schalter (seit v0.9.1) ----------
+{
+  // ein Rechner wie ein Windows-PC mit Chrome: lokale Stimmen für Deutsch und amerikanisches Englisch, der Rest aus dem Netz
+  const stimmen = [
+    { name: 'Lokal Deutsch', lang: 'de-DE', localService: true, default: true },
+    { name: 'Lokal Deutsch 2', lang: 'de-DE', localService: true },
+    { name: 'Netz Deutsch Google', lang: 'de-DE', localService: false },
+    { name: 'Netz Französisch Google', lang: 'fr-FR', localService: false },
+    { name: 'Lokal Englisch US', lang: 'en-US', localService: true },
+    { name: 'Netz Englisch UK Google', lang: 'en-GB', localService: false }
+  ];
+  const sagen = (ctx, code) => {
+    ctx.click('new-talk'); ctx.click('lang', code);
+    const vorher = ctx.spoken || 0;
+    ctx.click('tplay', 't_hello');
+    const gesprochen = (ctx.spoken || 0) > vorher;
+    const stimme = gesprochen ? ctx.usedVoices[ctx.usedVoices.length - 1] : null;
+    ctx.click('to-summary'); ctx.click('end'); ctx.click('dlg-yes');
+    return stimme;
+  };
+  const N1 = boot({ voices: stimmen });
+  N1.has('2 von 10 Sprachen', 'ohne Schalter: nur Deutsch und Englisch gelten als vorhanden (lokale Stimmen)');
+  N1.has('data-act="toggle" data-val="netvoice"', 'Startseite: Schalter „Stimmen aus dem Netz zulassen"');
+  N1.has(escHtml(C.S.netvoice.de), 'Startseite: Beschriftung des Schalters');
+  ok(sagen(N1, 'de') === 'Lokal Deutsch', 'ohne Schalter: Deutsch liest die lokale Standardstimme, nicht die aus dem Netz');
+  ok(sagen(N1, 'en') === 'Lokal Englisch US', 'ohne Schalter: Englisch liest die lokale Stimme, auch wenn sie amerikanisch ist');
+  ok(sagen(N1, 'fr') === null, 'ohne Schalter: Französisch bleibt still, weil es nur eine Stimme aus dem Netz gibt');
+  ok(!('sila.netvoice' in N1.store), 'ohne Schalter: nichts gespeichert');
+  // Schalter an: die am besten klingende Stimme, auch aus dem Netz
+  N1.click('toggle', 'netvoice');
+  N1.has('3 von 10 Sprachen', 'mit Schalter: Französisch zählt dazu');
+  ok(N1.store['sila.netvoice'] === '1', 'mit Schalter: Einstellung des Geräts gespeichert');
+  ok(sagen(N1, 'de') === 'Netz Deutsch Google', 'mit Schalter: Deutsch liest die Stimme aus dem Netz');
+  ok(sagen(N1, 'en') === 'Netz Englisch UK Google', 'mit Schalter: Englisch liest die britische Stimme aus dem Netz');
+  ok(sagen(N1, 'fr') === 'Netz Französisch Google', 'mit Schalter: Französisch wird vorgelesen');
+  // Schalter wieder aus: zurück zu den lokalen Stimmen
+  N1.click('toggle', 'netvoice');
+  ok(sagen(N1, 'de') === 'Lokal Deutsch', 'Schalter wieder aus: Deutsch liest wieder lokal');
+  // eigenes Handy: der Schalter wirkt dort nicht, auch wenn er auf dem Gerät gespeichert wäre
+  const N2 = boot({ voices: stimmen, search: '?self=1', store: { 'sila.netvoice': '1' } });
+  N2.click('lang', 'fr'); N2.click('langconfirm', 'yes');
+  const v0 = N2.spoken || 0;
+  N2.click('say', '@screen');
+  ok((N2.spoken || 0) === v0, 'eigenes Handy: Stimmen aus dem Netz bleiben aus');
+}
+
+// ---------- 6j. Startseite nennt je Sprache die Stimme, mit Hörprobe; der Schalter wirkt in jedem Fenster (seit v0.9.1) ----------
+{
+  const stimmen = [
+    { name: 'Lokal Deutsch', lang: 'de-DE', localService: true, default: true },
+    { name: 'Netz Deutsch Google', lang: 'de-DE', localService: false },
+    { name: 'Netz Französisch Google', lang: 'fr-FR', localService: false },
+    { name: 'Lokal Englisch US', lang: 'en-US', localService: true }
+  ];
+  const letzte = ctx => ctx.usedVoices[ctx.usedVoices.length - 1];
+  const L1 = boot({ voices: stimmen });
+  L1.has('class="voicelist"', 'Startseite: Liste der Stimmen');
+  L1.has('<bdi>Lokal Deutsch</bdi> · ' + C.S.voice_local.de, 'ohne Schalter: Deutsch nennt die lokale Stimme und wo sie läuft');
+  L1.hasNot('Netz Deutsch Google', 'ohne Schalter: die Stimme aus dem Netz steht nicht in der Liste');
+  L1.has('data-act="say" data-val="lang:de"', 'ohne Schalter: Hörprobe für Deutsch');
+  L1.hasNot('data-act="say" data-val="lang:fr"', 'ohne Schalter: keine Hörprobe für Französisch (nur Stimme aus dem Netz)');
+  L1.hasNot('data-act="say" data-val="lang:ur"', 'keine Hörprobe für eine Sprache ohne Stimme');
+  L1.click('say', 'lang:de');
+  ok(L1.spoken === 2 && L1.said[0] === 'Deutsch' && L1.said[1] === C.P.lang_pick.de, 'Hörprobe: Name der Sprache und ein fester Satz in dieser Sprache');
+  ok(letzte(L1) === 'Lokal Deutsch', 'Hörprobe ohne Schalter: es liest die genannte lokale Stimme');
+  L1.click('toggle', 'netvoice');
+  L1.has('<bdi>Netz Deutsch Google</bdi> · ' + C.S.voice_net.de, 'mit Schalter: die Liste nennt sofort die Stimme aus dem Netz');
+  L1.has('<bdi>Lokal Englisch US</bdi> · ' + C.S.voice_local.de, 'mit Schalter: Sprache ohne Netz-Stimme bleibt bei der lokalen');
+  L1.has('data-act="say" data-val="lang:fr"', 'mit Schalter: Hörprobe für Französisch');
+  L1.click('say', 'lang:de');
+  ok(letzte(L1) === 'Netz Deutsch Google', 'Hörprobe mit Schalter: es liest die genannte Stimme aus dem Netz');
+  L1.click('say', 'lang:fr');
+  ok(letzte(L1) === 'Netz Französisch Google', 'Hörprobe mit Schalter: Französisch');
+  // die Hörprobe beginnt keinen Fall
+  L1.has('data-act="new-self"', 'nach der Hörprobe weiter auf der Startseite');
+  // Namen der Stimmen: Zusatz des Systems entfällt, fremde Zeichen werden maskiert
+  const L2 = boot({ voices: [{ name: 'Microsoft Hedda - German (Germany)', lang: 'de-DE', localService: true }] });
+  L2.has('<bdi>Microsoft Hedda</bdi>', 'Name der Stimme ohne den Zusatz des Systems');
+  L2.hasNot('German (Germany)', 'Zusatz des Systems steht nicht in der Liste');
+  const L3 = boot({ voices: [{ name: '<img src=x onerror=1>', lang: 'de-DE', localService: true }] });
+  L3.hasNot('<img src=x', 'Name der Stimme wird maskiert');
+  L3.has('&lt;img src=x', 'maskierter Name steht da');
+  // Stimme ohne Namen: das Sprachkürzel
+  boot({ voices: ['de-DE'] }).has('<bdi>de-DE</bdi>', 'Stimme ohne Namen: Sprachkürzel');
+  // unbekannte Lage oder kein Vorlesen: keine Liste
+  boot({ voices: [] }).hasNot('class="voicelist"', 'unbekannte Lage: keine Liste');
+  boot().hasNot('class="voicelist"', 'Gerät ohne Vorlesen: keine Liste');
+  // Schalter in einem anderen Fenster umgestellt: dieses Fenster zieht sofort nach, auch mitten im Fall
+  // (der Browser hat den neuen Wert dann schon im gemeinsamen Speicher; die Attrappe setzt ihn deshalb mit)
+  const L4 = boot({ voices: stimmen });
+  const fremd = (ctx, k, v) => { ctx.store[k] = v; ctx.fire('storage', { key: k, newValue: v }); };
+  fremd(L4, 'sila.netvoice', '1');
+  L4.has('<bdi>Netz Deutsch Google</bdi>', 'anderes Fenster schaltet ein: Startseite zeigt die neue Stimme');
+  L4.has('data-act="toggle" data-val="netvoice" aria-pressed="true"', 'anderes Fenster schaltet ein: Schalter steht auf An');
+  L4.click('new-talk'); L4.click('lang', 'de');
+  L4.click('tplay', 't_hello');
+  ok(letzte(L4) === 'Netz Deutsch Google', 'anderes Fenster schaltet ein: der Fall liest mit der Stimme aus dem Netz');
+  fremd(L4, 'sila.netvoice', '0');
+  L4.click('tplay', 't_hello');
+  ok(letzte(L4) === 'Lokal Deutsch', 'anderes Fenster schaltet aus, mitten im Fall: sofort wieder die lokale Stimme');
+  L4.has('data-act="tplay"', 'mitten im Fall wird die Seite dabei nicht gewechselt');
+  fremd(L4, 'sila.tts', '1');
+  L4.click('tplay', 't_hello');
+  ok(letzte(L4) === 'Lokal Deutsch', 'andere Einstellungen aus einem anderen Fenster ändern die Stimme nicht');
+  // eigenes Handy: Stimmen aus dem Netz bleiben aus, auch wenn ein anderes Fenster sie einschaltet
+  const L5 = boot({ voices: stimmen, search: '?self=1' });
+  fremd(L5, 'sila.netvoice', '1');
+  L5.click('lang', 'fr'); L5.click('langconfirm', 'yes');
+  const v5 = L5.spoken || 0;
+  L5.click('say', '@screen');
+  ok((L5.spoken || 0) === v5, 'eigenes Handy: Einschalten in einem anderen Fenster wirkt nicht');
+}
+
+// ---------- 6k. Betrieb auf echten Geräten (seit v0.9.2) ----------
+{
+  // Zurück-Taste und Wischgeste des Geräts: Abseits der Startseite liegt ein eigener Eintrag im Verlauf
+  const H = boot();
+  H.click('toggle', 'tts'); H.click('toggle', 'tts');
+  ok(!H.pushed, 'Zurück des Geräts: auf der Startseite kein Eintrag im Verlauf');
+  H.fire('popstate', {});
+  ok(!H.pushed, 'Zurück des Geräts: auf der Startseite bleibt „Zurück" frei');
+  H.click('new-self');
+  ok(H.pushed === 1, 'Zurück des Geräts: Eintrag beim Start des Falls');
+  H.click('say', 'lang:de');
+  ok(H.pushed === 1, 'Zurück des Geräts: nur ein Eintrag, solange er liegt');
+  H.fire('popstate', {});
+  ok(H.pushed === 2, 'Zurück des Geräts: Eintrag wird sofort wieder angelegt');
+  H.has('data-act="lang" data-val="de"', 'Zurück des Geräts auf der Sprachwahl (ohne Zurück-Knopf): Seite bleibt');
+  H.click('lang', 'de');
+  H.has('Ihre Sprache: Deutsch. Stimmt das?', 'Sprachbestätigung offen');
+  H.fire('popstate', {});
+  H.has('data-act="lang" data-val="de"', 'Zurück des Geräts auf einer Seite der Person: wie der eigene Zurück-Knopf');
+  H.hasNot('Stimmt das?', 'Zurück des Geräts: Sprachbestätigung verlassen');
+  H.click('lang', 'de'); H.click('langconfirm', 'yes'); H.click('consent', 'yes'); H.click('sex', 'm');
+  H.has('Was ist Ihr Hauptproblem?', 'Beschwerdetafel offen');
+  H.click('staffmenu');
+  const menu = H.html();
+  H.fire('popstate', {});
+  ok(H.html() === menu, 'Zurück des Geräts im Menü für das Personal: nichts geschieht');
+  H.click('go', 'vitals');
+  H.hasNot(escHtml(C.S.staff_menu.de) + '</h1>', 'Vitalzeichen offen');
+  H.fire('popstate', {});
+  H.has(escHtml(C.S.staff_menu.de) + '</h1>', 'Zurück des Geräts auf einer Seite des Personals: Menü für das Personal');
+  H.click('menu-back');
+  H.has('data-vital=', 'Menü: „Zurück" führt wieder zu den Vitalzeichen');
+  H.click('staffmenu'); H.click('to-summary');
+  H.fire('popstate', {});
+  H.has(escHtml(C.S.staff_menu.de) + '</h1>', 'Zurück des Geräts auf der Übergabe: Menü für das Personal, der Fall bleibt');
+  H.click('end');
+  const dlg = H.html();
+  H.fire('popstate', {});
+  ok(H.html() === dlg, 'Zurück des Geräts bei offener Rückfrage: nichts geschieht');
+  H.click('dlg-yes');
+  const n = H.pushed;
+  H.fire('popstate', {});
+  ok(H.pushed === n, 'Zurück des Geräts nach dem Ende des Falls: kein neuer Eintrag');
+  H.has('Verständigung in jeder Sprache.', 'nach dem Ende des Falls: Startseite');
+  // Seiten ohne Fall: „Zurück" führt zur Startseite, ohne neuen Eintrag
+  for (const seite of ['about', 'poster', 'scan']) {
+    const P1 = boot();
+    P1.click('go', seite);
+    ok(P1.pushed === 1, 'Zurück des Geräts: Eintrag auf der Seite ' + seite);
+    P1.hasNot('data-act="new-self"', 'Seite ' + seite + ' offen');
+    P1.fire('popstate', {});
+    P1.has('data-act="new-self"', 'Zurück des Geräts auf der Seite ' + seite + ': Startseite');
+    ok(P1.pushed === 1, 'Zurück des Geräts auf der Seite ' + seite + ': kein neuer Eintrag');
+  }
+  // Beispielfall: „Zurück" führt zur Startseite und zählt nichts
+  const P2 = boot();
+  P2.click('sample');
+  P2.has('HK47', 'Beispielfall offen');
+  P2.fire('popstate', {});
+  P2.has('data-act="new-self"', 'Zurück des Geräts im Beispielfall: Startseite');
+  ok(!('sila.stats' in P2.store), 'Zurück des Geräts im Beispielfall: nichts gezählt');
+  // eigenes Handy: nie zur Startseite des Personals
+  const P3 = boot({ search: '?self=1' });
+  P3.click('lang', 'de');
+  P3.fire('popstate', {});
+  P3.has('data-act="lang" data-val="de"', 'Zurück des Geräts auf dem eigenen Handy: wie der Zurück-Knopf');
+  P3.fire('popstate', {});
+  P3.has('data-act="lang" data-val="de"', 'Zurück des Geräts auf dem eigenen Handy, Sprachwahl: Seite bleibt');
+  P3.hasNot('data-act="new-self"', 'eigenes Handy: nie die Startseite des Personals');
+  // Browser ohne Verlauf: nichts bricht
+  const H2 = boot({ history: false });
+  H2.click('new-self'); H2.click('lang', 'de');
+  H2.fire('popstate', {});
+  H2.has('data-act="lang" data-val="de"', 'Browser ohne Verlauf: „Zurück" wirkt trotzdem wie der Zurück-Knopf');
+
+  // Neue Fassung: Der Speicher übernimmt die Seite; neu geladen wird einmal, nur auf der Startseite ohne Fall
+  const U1 = boot({ sw: { controller: true }, protocol: 'http:' });
+  ok(typeof U1.swl.controllerchange === 'function', 'neue Fassung: Die Seite hört auf die Übernahme');
+  U1.swl.controllerchange();
+  ok(U1.reloads === 1, 'neue Fassung auf der Startseite: einmal neu laden');
+  const U2 = boot({ sw: { controller: true }, protocol: 'http:' });
+  U2.click('new-talk'); U2.click('lang', 'de'); U2.click('tans', 't_understand|yes');
+  U2.swl.controllerchange();
+  ok(!U2.reloads, 'neue Fassung mitten im Fall: kein Neuladen');
+  U2.click('to-summary');
+  ok(!U2.reloads, 'neue Fassung, Fall läuft weiter: kein Neuladen');
+  U2.has(escHtml(C.P.t_understand.de), 'neue Fassung mitten im Fall: Die Angaben bleiben');
+  U2.click('end');
+  ok(!U2.reloads, 'neue Fassung, Rückfrage offen: kein Neuladen');
+  U2.click('dlg-yes');
+  ok(U2.reloads === 1, 'neue Fassung: neu laden, sobald der Fall beendet ist');
+  const U3 = boot({ sw: { controller: false }, protocol: 'http:' });
+  U3.swl.controllerchange();
+  ok(!U3.reloads, 'erstes Einrichten des Speichers: kein Neuladen');
+  U3.swl.controllerchange();
+  ok(U3.reloads === 1, 'danach eine neue Fassung: neu laden');
+  const U4 = boot({ sw: { controller: true }, protocol: 'http:' });
+  U4.click('go', 'about');
+  U4.swl.controllerchange();
+  ok(!U4.reloads, 'neue Fassung auf einer Unterseite: kein Neuladen');
+  U4.click('go', 'home');
+  ok(U4.reloads === 1, 'neue Fassung: neu laden beim Zurück auf die Startseite');
+
+  // Auffangnetz: Ein Fehler in einer Ansicht endet nicht in einer stummen Seite
+  const F = boot();
+  const still = console.error;
+  console.error = () => {};
+  F.raw('go', 'q');                                 // Frageseite ohne Fall: die Ansicht wirft
+  F.has('class="failbar"', 'Auffangnetz: Balken erscheint');
+  F.has(escHtml(C.S.err_text.de), 'Auffangnetz: Text in der Sprache des Personals');
+  F.has('Verständigung in jeder Sprache.', 'Auffangnetz: die alte Seite bleibt stehen');
+  F.raw('go', 'q');
+  ok(F.html().split('class="failbar"').length === 2, 'Auffangnetz: zweiter Fehler, weiterhin ein Balken');
+  F.click('new-talk');
+  F.hasNot('class="failbar"', 'Auffangnetz: Die alte Seite ist weiter bedienbar, der Balken verschwindet mit der nächsten Seite');
+  F.click('lang', 'de');
+  F.click('tans', 't_understand|yes');
+  F.raw('go', 'q');                                 // mitten im Fall
+  F.has('class="failbar"', 'Auffangnetz mitten im Fall: Balken erscheint');
+  ok(/class="failbar"[^>]*>.*?<strong>[A-Z]{2}\d{2}<\/strong>/.test(F.html()), 'Auffangnetz mitten im Fall: Balken nennt den Fall-Code');
+  F.has('data-act="tplay"', 'Auffangnetz mitten im Fall: Gesprächsseite bleibt stehen');
+  F.click('err-menu');
+  F.hasNot('class="failbar"', 'Auffangnetz: Ausweg ins Menü, Balken weg');
+  F.has(escHtml(C.S.staff_menu.de), 'Auffangnetz: Ausweg führt ins Menü für das Personal');
+  F.click('to-summary');
+  F.has(escHtml(C.P.t_understand.de), 'Auffangnetz: Die Angaben aus dem Gespräch sind nach dem Fehler noch da');
+  console.error = still;
+  // Starttext und Hinweis ohne JavaScript in drei Sprachen
+  const startHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  ok(/<div id="app"[^>]*><p class="boot">[^<]*lädt/.test(startHtml) && startHtml.includes('lang="en">Sila is loading') && /lang="ar" dir="rtl">[^<]*تحميل/.test(startHtml), 'index.html: Starttext in drei Sprachen, solange die App lädt');
+  ok(/<noscript>.*Sila braucht JavaScript.*Sila needs JavaScript.*JavaScript.*<\/noscript>/.test(startHtml), 'index.html: Hinweis ohne JavaScript in drei Sprachen');
+
+  // Selbstauskunft aus dem Menü, bevor eine Sprache gewählt ist (Fall als Gespräch begonnen, erst gemessen):
+  // zuerst die Sprachwahl der Person, nie eine Selbstauskunft auf Englisch ohne Wahl
+  const T9 = boot();
+  T9.click('new-talk'); T9.click('staffmenu'); T9.click('go', 'vitals'); T9.click('staffmenu'); T9.click('talk-self');
+  T9.has('data-act="lang" data-val="ur"', 'Selbstauskunft ohne gewählte Sprache: Sprachwahl der Person erscheint');
+  T9.hasNot(escHtml(C.P.consent_title.en), 'Selbstauskunft ohne gewählte Sprache: keine Einwilligung auf Englisch');
+  T9.click('lang', 'de');
+  T9.has('Ihre Sprache: Deutsch. Stimmt das?', 'Selbstauskunft ohne gewählte Sprache: danach die Sprachbestätigung');
+  T9.click('langconfirm', 'yes'); T9.click('back');
+  T9.has('Ihre Sprache: Deutsch. Stimmt das?', 'Zurück von der Einwilligung: Sprachbestätigung');
+  T9.hasNot('class="failbar"', 'Selbstauskunft ohne gewählte Sprache: kein Fehler auf dem Weg');
+
+  // Bildschirm wach halten: nur auf Seiten der Person, höchstens fünf Minuten nach dem letzten Tipp
+  const W = boot({ wake: true, timers: true });
+  W.click('toggle', 'tts'); W.click('toggle', 'tts');
+  ok(!W.wakeReq, 'Wachhalten: ohne Fall nicht');
+  W.click('new-self');
+  ok(W.wakeReq === 1, 'Wachhalten: mit der ersten Seite der Person');
+  W.click('lang', 'de'); W.click('langconfirm', 'yes');
+  ok(W.wakeReq === 1 && !W.wakeRel, 'Wachhalten: bleibt über die Seiten der Person bestehen');
+  W.click('staffmenu');
+  ok(W.wakeRel === 1, 'Wachhalten: auf Seiten des Personals aufgehoben');
+  W.click('menu-back');
+  ok(W.wakeReq === 2, 'Wachhalten: zurück bei der Person wieder angefordert');
+  W.runTimers();
+  ok(W.wakeRel === 2, 'Wachhalten: nach der Frist ohne Tipp aufgehoben');
+  W.click('consent', 'yes');
+  ok(W.wakeReq === 3, 'Wachhalten: der nächste Tipp fordert es wieder an');
+  W.sandbox.document.visibilityState = 'hidden';
+  W.doc.visibilitychange();
+  ok(W.wakeRel === 3, 'Wachhalten: Fenster im Hintergrund hebt es auf');
+  W.sandbox.document.visibilityState = 'visible';
+  W.doc.visibilitychange();
+  ok(W.wakeReq === 4, 'Wachhalten: Fenster wieder vorn fordert es neu an');
+  W.click('staffmenu'); W.click('end'); W.click('dlg-yes');
+  ok(W.wakeRel === 4, 'Wachhalten: mit dem Ende des Falls aufgehoben');
+  const W2 = boot({ wake: true, timers: true, search: '?self=1' });
+  W2.click('lang', 'de'); W2.click('langconfirm', 'yes');
+  ok(!W2.wakeReq, 'Wachhalten: nicht auf dem eigenen Handy');
 }
 
 // ---------- 7. Frauenbereich und Ablehnung ----------
@@ -1579,5 +1879,137 @@ if (STRICT) {
   ok(!bad, `${f} enthält ein Steuerzeichen (Code ${bad ? bad[0].charCodeAt(0) : ''})`);
 });
 
-console.log(`${checks} Prüfungen, ${failures} Fehler${STRICT ? ' (streng)' : ''}`);
-process.exit(failures ? 1 : 0);
+// ---------- 21. Service Worker: Betrieb aus dem Speicher, nie gemischte Fassungen (seit v0.9.2) ----------
+// Läuft als Letztes, weil es auf Antworten wartet (echte Promises); die Zeit selbst ist angehalten.
+function swWorld(hostname, search) {
+  const w = { made: {}, stores: new Map(), timers: [], net: () => new Promise(() => {}), netCalls: 0, added: null, skipped: 0, claimed: 0, kept: [] };
+  const pathOf = req => new URL(typeof req === 'string' ? req : req.url, 'https://' + (hostname || 'x') + '/').pathname;
+  const cacheOf = name => {
+    if (!w.stores.has(name)) w.stores.set(name, new Map());
+    const m = w.stores.get(name);
+    return {
+      match: req => Promise.resolve(m.get(pathOf(req))),
+      put: (k, v) => { m.set(pathOf(k), v); return Promise.resolve(); },
+      addAll: list => { w.added = list; list.forEach(r => m.set(pathOf(r), { ok: true, tag: 'eingerichtet ' + pathOf(r) })); return Promise.resolve(); }
+    };
+  };
+  const sb = {
+    self: {
+      addEventListener(t, f) { w.made[t] = f; },
+      location: { origin: 'https://' + hostname, hostname, search: search || '' },
+      skipWaiting() { w.skipped++; return Promise.resolve(); },
+      clients: { claim() { w.claimed++; return Promise.resolve(); } }
+    },
+    URL, Promise,
+    Request: function (url, opts) { this.url = url; this.cache = opts && opts.cache; },
+    setTimeout: (fn, ms) => { w.timers.push({ fn, ms }); return w.timers.length; },
+    clearTimeout: id => { if (id) w.timers[id - 1] = null; },
+    caches: {
+      open: name => Promise.resolve(cacheOf(name)),
+      match: req => { for (const m of w.stores.values()) { const hit = m.get(pathOf(req)); if (hit) return Promise.resolve(hit); } return Promise.resolve(undefined); },
+      keys: () => Promise.resolve(Array.from(w.stores.keys())),
+      delete: name => Promise.resolve(w.stores.delete(name))
+    },
+    fetch: req => { w.netCalls++; return w.net(req); }
+  };
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), sb, { filename: 'sw.js' });
+  w.sb = sb;
+  w.resp = tag => ({ ok: true, tag, clone: () => w.resp(tag + ' (Kopie)') });
+  w.settle = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setImmediate(r)); };
+  // ask: eine Anfrage stellen; state.v ist die Antwort, sobald sie da ist
+  w.ask = (url, method) => {
+    const state = { asked: false, v: undefined, done: false };
+    w.made.fetch({
+      request: { method: method || 'GET', url },
+      respondWith(pr) { state.asked = true; Promise.resolve(pr).then(v => { state.v = v; state.done = true; }, () => { state.done = true; state.failed = true; }); },
+      waitUntil(pr) { w.kept.push(pr); }
+    });
+    return state;
+  };
+  w.fire = () => { const t = w.timers.slice(); w.timers.forEach((x, i) => { w.timers[i] = null; }); t.forEach(x => x && x.fn()); };
+  w.lifecycle = async name => { let pr; w.made[name]({ waitUntil(x) { pr = x; } }); await pr; };
+  return w;
+}
+
+async function swChecks() {
+  // ----- Betrieb (jede Adresse außer dem eigenen Rechner): immer aus dem Speicher der eigenen Fassung -----
+  const P = swWorld('sila.test');
+  ok(P.sb.DEV === false, 'sw.js: im Betrieb kein Entwicklungsmodus');
+  ok(typeof P.made.fetch === 'function' && typeof P.made.install === 'function' && typeof P.made.activate === 'function', 'sw.js: richtet ein, übernimmt und beantwortet Anfragen');
+  // Einrichten: jede Datei frisch vom Server, alle auf einmal, erst danach übernehmen
+  await P.lifecycle('install');
+  ok(Array.isArray(P.added) && P.added.length === P.sb.FILES.length, 'sw.js: Einrichten lädt alle Dateien der Fassung auf einmal');
+  ok(P.added.every(r => r.cache === 'reload'), 'sw.js: Einrichten holt jede Datei frisch vom Server (nicht aus dem Zwischenspeicher des Browsers)');
+  ok(P.added.every(r => r.url.endsWith('?v=' + P.sb.CACHE)), 'sw.js: Einrichten hängt die Fassung an jede Adresse (kein Zwischenspeicher im Netz kann eine ältere Datei liefern)');
+  ok(P.sb.FILES.every(f => P.stores.get(P.sb.CACHE).has(new URL(f, 'https://sila.test/').pathname)), 'sw.js: Nach dem Einrichten liegt jede Datei der Liste im Speicher der Fassung');
+  ok(P.skipped === 1, 'sw.js: nach dem vollständigen Einrichten sofort übernehmen');
+  // Übernehmen: Speicher älterer Fassungen löschen, den eigenen behalten
+  P.stores.set('sila-v0.0.1', new Map([['/app.js', { ok: true, tag: 'alt' }]]));
+  await P.lifecycle('activate');
+  ok(Array.from(P.stores.keys()).join() === P.sb.CACHE, 'sw.js: Übernehmen löscht den Speicher älterer Fassungen und behält den eigenen');
+  ok(P.claimed === 1, 'sw.js: Übernehmen übernimmt offene Seiten');
+  // Anfragen: aus dem Speicher, ohne das Netz zu fragen, auch wenn das Netz hängt
+  P.net = () => new Promise(() => {});
+  let r = P.ask('https://sila.test/app.js');
+  await P.settle();
+  ok(r.done && r.v && r.v.tag === 'eingerichtet /app.js', 'sw.js im Betrieb: Antwort aus dem Speicher der eigenen Fassung');
+  ok(P.netCalls === 0, 'sw.js im Betrieb: Das Netz wird dafür nicht gefragt (hängendes Netz hält die App nicht auf)');
+  r = P.ask('https://sila.test/?self=1');
+  await P.settle();
+  ok(r.done && r.v && r.v.tag === 'eingerichtet /', 'sw.js im Betrieb: Seite mit Zusatz in der Adresse kommt aus dem Speicher');
+  ok(P.timers.length === 0, 'sw.js im Betrieb: kein Zeitgeber nötig');
+  // was im Speicher fehlt, kommt aus dem Netz und wird nicht nachträglich in die Fassung gemischt
+  P.net = () => Promise.resolve(P.resp('Netz'));
+  r = P.ask('https://sila.test/unbekannt.png');
+  await P.settle();
+  ok(r.done && r.v.tag === 'Netz' && P.netCalls === 1, 'sw.js im Betrieb: Was im Speicher fehlt, kommt aus dem Netz');
+  ok(!P.stores.get(P.sb.CACHE).has('/unbekannt.png'), 'sw.js im Betrieb: Der Speicher der Fassung wird nicht nachträglich verändert');
+  ok(!P.ask('https://anderswo.test/app.js').asked, 'sw.js: fremde Adresse wird nicht beantwortet');
+  ok(!P.ask('https://sila.test/app.js', 'POST').asked, 'sw.js: POST wird nicht beantwortet');
+
+  // ----- Entwicklung am eigenen Rechner: erst Netz, mit Zeitgrenze -----
+  ok(swWorld('127.0.0.1').sb.DEV === true && swWorld('localhost').sb.DEV === true, 'sw.js: eigener Rechner gilt als Entwicklung');
+  ok(swWorld('prod.localhost').sb.DEV === false && swWorld('sadik-deniz-cakmak.github.io').sb.DEV === false, 'sw.js: jede andere Adresse gilt als Betrieb');
+  const D = swWorld('localhost');
+  ok(D.sb.WAIT_MS >= 2000 && D.sb.WAIT_MS <= 5000, 'sw.js Entwicklung: Zeitgrenze zwischen zwei und fünf Sekunden');
+  D.net = () => Promise.resolve(D.resp('Netz 1'));
+  r = D.ask('https://localhost/app.js?v=1');
+  await D.settle();
+  ok(r.done && r.v.tag === 'Netz 1', 'sw.js Entwicklung: mit Netz kommt die Antwort aus dem Netz');
+  const own = D.stores.get(D.sb.CACHE);
+  ok(own && own.get('/app.js') && own.get('/app.js').tag === 'Netz 1 (Kopie)', 'sw.js Entwicklung: mit Netz wird der Speicher aufgefrischt');
+  ok(D.timers.every(x => x === null), 'sw.js Entwicklung: mit Netz bleibt kein Zeitgeber offen');
+  D.net = () => Promise.reject(new Error('offline'));
+  r = D.ask('https://localhost/app.js');
+  await D.settle();
+  ok(r.done && r.v && r.v.tag === 'Netz 1 (Kopie)', 'sw.js Entwicklung: ohne Netz sofort aus dem Speicher');
+  let late;
+  D.net = () => new Promise(res => { late = res; });
+  r = D.ask('https://localhost/app.js');
+  await D.settle();
+  ok(!r.done, 'sw.js Entwicklung: hängendes Netz, vor der Zeitgrenze noch keine Antwort');
+  ok(D.timers.filter(Boolean).length === 1 && D.timers.filter(Boolean)[0].ms === D.sb.WAIT_MS, 'sw.js Entwicklung: ein Zeitgeber mit der Zeitgrenze läuft');
+  D.fire();
+  await D.settle();
+  ok(r.done && r.v && r.v.tag === 'Netz 1 (Kopie)', 'sw.js Entwicklung: nach der Zeitgrenze aus dem Speicher');
+  ok(D.kept.length >= 3, 'sw.js Entwicklung: Der Browser wird gebeten, auf die späte Antwort zu warten');
+  late(D.resp('Netz spät'));
+  await D.settle();
+  ok(r.v.tag === 'Netz 1 (Kopie)', 'sw.js Entwicklung: späte Antwort ersetzt die schon gegebene nicht');
+  ok(own.get('/app.js').tag === 'Netz spät (Kopie)', 'sw.js Entwicklung: späte Antwort frischt den Speicher auf');
+  D.net = () => new Promise(res => { late = res; });
+  r = D.ask('https://localhost/neu.js');
+  await D.settle();
+  D.fire();
+  await D.settle();
+  ok(!r.done, 'sw.js Entwicklung: hängendes Netz ohne Kopie, es wird weiter gewartet');
+  late(D.resp('Netz neu'));
+  await D.settle();
+  ok(r.done && r.v.tag === 'Netz neu', 'sw.js Entwicklung: hängendes Netz ohne Kopie, die Antwort aus dem Netz gilt');
+}
+
+swChecks().catch(e => { ok(false, 'sw.js: Prüfung abgebrochen: ' + (e && e.stack)); }).then(() => {
+  console.log(`${checks} Prüfungen, ${failures} Fehler${STRICT ? ' (streng)' : ''}`);
+  process.exit(failures ? 1 : 0);
+});
