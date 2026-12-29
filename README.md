@@ -4,6 +4,10 @@
 
 **Sila** (صلة, “connection”) is a demo of a communication aid for the first minutes in an emergency department or field clinic in Makkah and Madinah, when staff and pilgrim share no language.
 
+**Video (47 seconds, no sound):**
+
+[![Sila: The first minutes, in their language. Click to play the video.](media/sila_teaser_en.jpg)](https://sadik-deniz-cakmak.github.io/sila-prototyp/media/sila_teaser_en.mp4)
+
 - **What it does:** The pilgrim answers a short self-report in their own language, with pictures and read-aloud. Staff can also play fixed, pre-translated sentences and record yes/no answers. Both end in one handover for staff, in Arabic or English, with a box “Still to clarify”.
 - **Languages for pilgrims:** Urdu, Arabic, Indonesian, Turkish, Bengali, Persian, Hausa, French, English, German. Staff interface: Arabic, English, German.
 - **Principles:** fixed sentences only (no free machine translation), no diagnosis and no triage suggestion, safety answers are repeated and confirmed, a human can be called on every page, case data stay on the device and are deleted when the case ends.
@@ -206,6 +210,7 @@ An die Adresse anhängen. `&staff=ar|en|de` wählt die Sprache des Personals (se
 | `app.js` | Ablauf aller Betriebsarten, Rückbestätigung, Übergabe, QR-Code, Einlesen, Zähler, Offline-Start |
 | `styles.css` | Gestaltung für Tablet, Handy und Druck, auch von rechts nach links |
 | `sw.js`, `manifest.webmanifest`, `icon.svg` | Offline-Betrieb und Startbildschirm |
+| `media/` | kurzes Video zur Demo (Englisch, ohne Ton) mit Vorschaubild; gehört nicht zur App und wird nicht offline gespeichert |
 | `tools/flowtest.js`, `tools/check_lang.js` | automatischer Test, Prüfung der Sprachdateien |
 | `tools/fetch_fonts.py` | lädt die Schrift neu |
 | `vendor/qrcode.js` | QR-Code-Generator von Kazuhiko Arase, Version 1.4.4, MIT-Lizenz |
