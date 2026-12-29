@@ -1,10 +1,14 @@
 /*
  * Sila – Gestaltung
  *
- * Aufbau wie auf iPhone und iPad: große, fette Titel, gruppierte Listen, Schalter, Auswahlleisten,
+ * Aufbau wie auf iPhone und iPad: klare Titel, gruppierte Listen, Schalter, Auswahlleisten,
  * die Hauptaktion unten. Ruhiger, warmer Grund ohne Farbverläufe, weiße Karten, ein einziger
  * Akzent in dunklem Türkisgrün, Hauptknöpfe schwarz. Der Satz in der Sprache der Person steht in
  * der Akzentfarbe und größer als der Satz für das Personal.
+ *
+ * Ruhe (seit v0.11.0): Karten tragen nur einen hauchdünnen Rand, keinen Schatten. Knöpfe sind Pillen oder
+ * Kreise. Zeichen stehen frei, ohne Kreis dahinter, dafür kräftiger. Überschriften in normaler Schreibung,
+ * keine Großbuchstaben. In einer Karte steht das Zeichen neben dem Text, nicht darüber.
  *
  * Schrift: die Systemschrift des Geräts. Auf iPhone, iPad und Mac ist das San Francisco (für
  * Arabisch SF Arabic). San Francisco darf nicht in eine Web-App eingebettet werden; auf anderen
@@ -19,31 +23,31 @@
 @import url('vendor/fonts/fonts.css');
 
 :root {
-  --bg: #f5f3ee;
+  --bg: #f8f7f3;
   --surface: #ffffff;
   --ink: #1c1c1e;
   --ink-2: #3a3a3c;
   --muted: #5e5e63;
-  --line: #e4e1d9;
+  --line: #e8e5dd;
   --accent: #0e6b5c;
   --accent-2: #0a5246;
   --tint: #e3f0ec;
-  --seg: #ece9e2;
+  --seg: #efede6;
   /* Ränder von Bedienflächen, die man am Rand erkennen muss (Schalter, Eingabefelder, Körperbild): 3:1 auf Weiß */
   --edge: #8f8c85;
   --chev: #8a8a8f;
   /* Ja ist ein eigenes, helleres Grün: nicht die Akzentfarbe, und auch ohne Farbsehen heller als das Rot für Nein */
   --yes: #1f8a4c;
   --no: #b3261e;
-  /* feiner Rand um jede Karte, damit sie auch in hellem Licht vom Grund zu unterscheiden ist */
-  --shadow: 0 0 0 1px rgba(28, 28, 30, .08), 0 1px 2px rgba(0, 0, 0, .05);
+  /* hauchdünner Rand um jede Karte, damit sie auch in hellem Licht vom Grund zu unterscheiden ist; kein Schatten */
+  --shadow: 0 0 0 1px rgba(60, 50, 30, .1);
   /* seitlicher Rand der Seite; auf dem Handy schmaler */
   --gx: 20px;
   /* kein automatisches Abdunkeln durch den Browser: sonst kippen Farben und der QR-Code */
   color-scheme: only light;
-  --r-xl: 22px;
-  --r-lg: 16px;
-  --r-md: 12px;
+  --r-xl: 24px;
+  --r-lg: 22px;
+  --r-md: 16px;
   --pill: 999px;
   --sys: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', Inter, 'Segoe UI', Roboto, 'Noto Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
@@ -82,16 +86,16 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 64px;
   padding: max(10px, env(safe-area-inset-top, 0px)) max(var(--gx), env(safe-area-inset-right, 0px)) 10px max(var(--gx), env(safe-area-inset-left, 0px));
 }
-.bar-staff { background: rgba(255, 255, 255, .92); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+.bar-staff { background: rgba(248, 247, 243, .94); position: sticky; top: 0; z-index: 5; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .bar-patient { background: transparent; position: relative; z-index: 2; }
-.brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.2rem; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.2rem; }
 .logo { width: 32px; height: 32px; flex: none; }
 .brand-ar { font-weight: 400; color: var(--muted); font-size: 1.05rem; }
 .spacer { flex: 1; }
 .tag, .pill {
   display: inline-flex; align-items: center; align-self: flex-start; white-space: nowrap;
   background: var(--tone, var(--tint)); color: var(--tone-ink, var(--accent));
-  border-radius: var(--pill); padding: 3px 11px; font-size: .74rem; font-weight: 600;
+  border-radius: var(--pill); padding: 4px 12px; font-size: .78rem; font-weight: 600;
 }
 .tag { align-self: center; }
 .tone-mint, .tone-sand, .tone-lav, .st-demo { --tone: var(--tint); --tone-ink: var(--accent); }
@@ -110,13 +114,13 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .tool-staff { font-size: .8rem; color: var(--muted); font-weight: 400; background: transparent; box-shadow: none; }
 
 /* Auswahlleiste wie auf iOS */
-.segs { display: inline-flex; background: var(--seg); border-radius: var(--r-md); padding: 3px; }
+.segs { display: inline-flex; background: var(--seg); border-radius: var(--pill); padding: 3px; }
 .seg {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 16px; border-radius: var(--pill);
   border: none; background: transparent; color: var(--ink); font-size: .88rem; font-weight: 600;
 }
 .seg .ic { width: 18px; height: 18px; stroke-width: 2.4; }
-.seg.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.seg.on { background: var(--surface); box-shadow: var(--shadow); }
 .lang-segs .narrow { display: none; }
 
 .prog { height: 6px; margin: 2px max(var(--gx), env(safe-area-inset-right, 0px)) 0 max(var(--gx), env(safe-area-inset-left, 0px)); border-radius: var(--pill); background: var(--line); overflow: hidden; }
@@ -125,7 +129,7 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .screen { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 22px max(var(--gx), env(safe-area-inset-right, 0px)) 34px max(var(--gx), env(safe-area-inset-left, 0px)); }
 .screen.patient { max-width: none; }
 .screen.patient > * { max-width: 1040px; margin-inline: auto; }
-.demo { color: var(--muted); border-top: 1px solid var(--line); padding: 8px 18px calc(8px + env(safe-area-inset-bottom, 0px)); font-size: .72rem; text-align: center; background: var(--bg); }
+.demo { color: var(--muted); padding: 8px 18px calc(8px + env(safe-area-inset-bottom, 0px)); font-size: .72rem; text-align: center; background: var(--bg); }
 
 /* ---------- Piktogramme ---------- */
 .ic { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
@@ -136,36 +140,36 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 [dir="rtl"] [dir="ltr"] .ic.flip { transform: none; }
 .ic.rot { transform: rotate(-90deg); width: 16px; height: 16px; stroke-width: 3; color: var(--chev); }
 .qicon { display: flex; justify-content: center; }
-.qicon .ic { color: var(--accent); background: var(--tint); border-radius: 50%; padding: 24px; width: 112px; height: 112px; }
-.qicon.ok .ic { color: #fff; background: var(--accent); }
+.qicon .ic { color: var(--accent); width: 84px; height: 84px; stroke-width: 2.1; }
+.qicon.ok .ic { color: #fff; background: var(--accent); border-radius: 50%; padding: 22px; width: 96px; height: 96px; stroke-width: 3; }
 .ticon {
-  display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; flex: none;
-  border-radius: 50%; background: var(--tint); color: var(--accent);
+  display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; flex: none; color: var(--accent);
 }
-.ticon.sm { width: 40px; height: 40px; border-radius: 10px; }
-.ticon.sm .ic { width: 22px; height: 22px; }
+.ticon .ic { stroke-width: 2.3; }
+.ticon.sm { width: 34px; height: 40px; }
+.ticon.sm .ic { width: 26px; height: 26px; }
 
 /* ---------- Texte ---------- */
 .display { font-size: clamp(1.75rem, 3.6vw, 2.25rem); font-weight: 700; line-height: 1.15; letter-spacing: -.02em; margin: 2px 0 6px; }
 .display.sm { font-size: clamp(1.45rem, 3vw, 1.9rem); margin-bottom: 14px; }
-.q { font-size: clamp(1.4rem, 3vw, 1.8rem); line-height: 1.3; margin: .5em 0 .7em; font-weight: 700; letter-spacing: -.01em; }
+.q { font-size: clamp(1.4rem, 3vw, 1.8rem); line-height: 1.3; margin: .5em 0 .7em; font-weight: 600; letter-spacing: -.01em; }
 .lead { font-size: 1.15rem; margin: .2em 0 .9em; color: var(--ink-2); }
 .center { text-align: center; }
 .v-consent .lead, .v-consent .q { text-align: center; max-width: 780px; }
 .note { color: var(--muted); font-size: .88rem; }
 .small { font-size: .78rem; color: var(--muted); }
-.sec { font-size: .74rem; font-weight: 600; color: var(--muted); margin: 26px 16px 8px; text-transform: uppercase; letter-spacing: .03em; }
+.sec { font-size: 1.08rem; font-weight: 600; color: var(--ink); margin: 34px 4px 12px; }
 .okmark { color: var(--accent); font-weight: 600; font-size: .8rem; white-space: nowrap; }
 .warnmark { color: var(--no); font-weight: 600; font-size: .86rem; }
 
 /* ---------- Knöpfe ---------- */
 .primary, .secondary, .danger {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px;
-  border-radius: 14px; padding: 12px 24px; font-weight: 600; font-size: 1rem; border: 1px solid transparent; text-decoration: none;
+  border-radius: var(--pill); padding: 12px 26px; font-weight: 600; font-size: 1rem; border: 1px solid transparent; text-decoration: none;
 }
 .primary { background: var(--ink); color: #fff; }
 /* gesperrt: sichtbar ruhig, aber das Wort bleibt lesbar (3,7:1) */
-.primary:disabled { background: var(--seg); color: #77757a; box-shadow: inset 0 0 0 1px rgba(28, 28, 30, .1); cursor: not-allowed; }
+.primary:disabled { background: var(--seg); color: #77757a; cursor: not-allowed; }
 .primary .ic, .secondary .ic, .danger .ic { width: 22px; height: 22px; stroke-width: 2.3; }
 .secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .danger { background: var(--surface); color: var(--no); border-color: var(--line); }
@@ -179,17 +183,17 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 .done-row.more::before {
   content: ''; position: absolute; top: -15px; left: 50%; width: 64px; height: 26px; margin-left: -32px; border-radius: 13px;
   background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 16l14 14 14-14'/%3E%3C/svg%3E") center / 20px no-repeat;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .22); pointer-events: none;
+  pointer-events: none;
 }
 @media (min-height: 521px) {
   .done-row {
     position: sticky; bottom: 0; z-index: 3;
     margin: 24px calc(-1 * var(--gx)) 0; padding: 12px var(--gx) calc(12px + env(safe-area-inset-bottom, 0px));
-    background: rgba(245, 243, 238, .94); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: rgba(248, 247, 243, .94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
   .screen.patient > .done-row { max-width: none; margin-inline: calc(-1 * var(--gx)); }
 }
-.done { min-width: min(320px, 100%); min-height: 60px; font-size: 1.1rem; border-radius: var(--r-lg); }
+.done { min-width: min(320px, 100%); min-height: 60px; font-size: 1.1rem; }
 .done .ic { width: 26px; height: 26px; }
 .go {
   display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none;
@@ -200,44 +204,46 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 /* ---------- Startseite ---------- */
 .home { display: block; }
 .hero { padding: 6px 4px 22px; }
-.hero-date { color: var(--muted); font-size: .8rem; font-weight: 600; margin: 0 0 4px; }
+.hero-date { color: var(--muted); font-size: .88rem; margin: 0 0 6px; }
 .hero-sub { color: var(--muted); font-size: 1.05rem; margin: 0; max-width: 34em; }
 .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .mode {
-  display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: start;
-  padding: 20px; border-radius: var(--r-xl); background: var(--surface); border: none; box-shadow: var(--shadow);
+  display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; column-gap: 16px; row-gap: 4px; text-align: start;
+  padding: 24px 22px; border-radius: var(--r-xl); background: var(--surface); border: none; box-shadow: var(--shadow);
   font-size: 1rem;
 }
-.mode-ic { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; width: 52px; height: 52px; border-radius: 14px; background: var(--tint); color: var(--accent); margin-bottom: 10px; }
-.mode-ic .ic { width: 28px; height: 28px; stroke-width: 2; }
-.mode .pill { background: none; padding: 0; border-radius: 0; color: var(--accent); text-transform: uppercase; letter-spacing: .03em; }
-.mode-t { font-size: 1.22rem; font-weight: 700; line-height: 1.2; }
-.mode-x { color: var(--muted); font-size: .86rem; }
-.mode-foot { margin-top: auto; padding-top: 16px; display: block; }
-.mode-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: var(--r-md); background: var(--ink); color: #fff; font-weight: 600; font-size: .95rem; }
+.mode-ic { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; width: 40px; height: 44px; color: var(--accent); }
+.mode-ic .ic { width: 38px; height: 38px; stroke-width: 2.3; }
+.mode > .mode-ic { grid-row: 1 / span 2; }
+.mode > :not(.mode-ic) { grid-column: 2; }
+.mode .pill { background: none; padding: 0; border-radius: 0; color: var(--accent); font-size: .84rem; }
+.mode-t { font-size: 1.22rem; font-weight: 600; line-height: 1.25; }
+.mode-x { color: var(--muted); font-size: .9rem; }
+.mode-foot { padding-top: 14px; display: block; }
+.mode-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 22px; border-radius: var(--pill); background: var(--ink); color: #fff; font-weight: 600; font-size: .95rem; }
 .mode-go .ic { width: 18px; height: 18px; stroke-width: 2.6; }
 /* Hitzefall: ein Tipp vom Start bis zu den Sätzen zum Kühlen */
 .heat-start {
-  display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; padding: 16px 20px; text-align: start;
+  display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; padding: 20px 22px; text-align: start;
   background: var(--surface); color: var(--ink); border: none; border-radius: var(--r-xl); box-shadow: var(--shadow);
 }
-.heat-start .mode-ic { margin-bottom: 0; flex: none; }
+.heat-start .mode-ic { flex: none; }
 .heat-tx { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.heat-tx strong { font-size: 1.12rem; font-weight: 700; }
-.heat-tx span { color: var(--muted); font-size: .86rem; }
+.heat-tx strong { font-size: 1.22rem; font-weight: 600; }
+.heat-tx span { color: var(--muted); font-size: .9rem; }
 .heat-start > .ic { width: 22px; height: 22px; stroke-width: 2.4; flex: none; }
 .home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
 /* gruppierte Liste */
 .rows { display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
 .navrow {
-  display: flex; align-items: center; gap: 12px; text-align: start; padding: 10px 14px; min-height: 62px;
+  display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px 18px; min-height: 66px;
   background: transparent; border: none; border-bottom: 1px solid var(--line); font-size: 1rem;
 }
 .navrow:last-child { border-bottom: none; }
 .navrow-t { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .navrow-t strong { font-weight: 600; }
 .navrow-t small { color: var(--muted); font-size: .78rem; }
-.settings { background: var(--surface); border-radius: var(--r-lg); padding: 2px 16px; box-shadow: var(--shadow); }
+.settings { background: var(--surface); border-radius: var(--r-lg); padding: 4px 18px; box-shadow: var(--shadow); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: none; }
 .row-l { display: flex; flex-direction: column; flex: 1 1 0; min-width: 9em; }
@@ -247,7 +253,7 @@ button:focus-visible, a:focus-visible, .reg:focus-visible { outline: 3px solid v
 /* Schalter wie auf iOS */
 .toggle { position: relative; width: 52px; height: 32px; flex: none; border-radius: var(--pill); border: none; background: var(--edge); transition: background .15s; }
 .toggle::before { content: ''; position: absolute; inset: -6px -4px; }
-.toggle::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: inset-inline-start .15s; }
+.toggle::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s; }
 .toggle.on { background: var(--accent); }
 .toggle.on::after { inset-inline-start: 22px; }
 .toggle span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -322,8 +328,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
   border: none; border-radius: var(--r-xl); box-shadow: var(--shadow);
   font-size: 1.02rem; font-weight: 600; text-align: center; transition: box-shadow .15s;
 }
-.tile.on { box-shadow: inset 0 0 0 3px var(--accent), var(--shadow); }
-.tile.on .ticon { background: var(--accent); color: #fff; }
+.tile.on { background: #f2f8f6; box-shadow: inset 0 0 0 2.5px var(--accent); }
 /* Haken oben an der gewählten Kachel */
 .tile.on::before {
   content: ''; position: absolute; top: 12px; inset-inline-start: 12px; width: 28px; height: 28px; border-radius: 50%;
@@ -335,8 +340,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .lang-none { background: var(--seg); box-shadow: none; }
 .none-ic { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .none-ic .ic { width: 44px; height: 44px; stroke-width: 2.2; }
-.tile.a-unknown .ticon { background: var(--seg); color: var(--ink); }
-.tile.a-unknown.on .ticon { background: var(--accent); color: #fff; }
+.tile.a-unknown .ticon { color: var(--ink); }
 .tile.tlang { align-items: flex-start; text-align: start; min-height: 118px; gap: 4px; padding: 16px 18px; }
 .tile.tlang strong { font-weight: 600; font-size: 1.08rem; margin-top: 8px; }
 .tile.tlang .lname { color: var(--accent); font-size: 1rem; font-weight: 400; }
@@ -351,7 +355,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .answers { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
 .ans {
   flex: 1 1 200px; max-width: 320px; min-height: 176px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 18px; border-radius: var(--r-xl); border: none; background: var(--surface); color: var(--ink); font-size: 1.5rem; font-weight: 700;
+  padding: 18px; border-radius: var(--r-xl); border: none; background: var(--surface); color: var(--ink); font-size: 1.5rem; font-weight: 600;
   box-shadow: var(--shadow);
 }
 /* Das Zeichen sitzt in einem farbigen Kreis: Grün mit Haken für Ja, Rot mit Kreuz für Nein */
@@ -363,7 +367,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .ans.a-unknown .ic { background: transparent; color: var(--ink); padding: 0; width: 30px; height: 30px; stroke-width: 2.4; }
 .a-next { background: var(--ink); color: #fff; }
 .a-next .ic { background: transparent; padding: 0; width: 56px; height: 56px; stroke-width: 3; }
-.a-sex .ic { background: var(--tint); color: var(--accent); stroke-width: 2.4; }
+.ans.a-sex .ic { background: none; color: var(--accent); padding: 0; stroke-width: 2.1; }
 /* Unter Ja und Nein nimmt er die ganze Breite der beiden Kacheln ein */
 .answers.yn .ans-wrap:nth-child(3) { flex: 1 1 100%; max-width: 654px; }
 
@@ -372,20 +376,20 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .saywrap > .tile, .saywrap > .ans { flex: 1; min-width: 0; }
 /* Lange Wörter (Deutsch, Türkisch, Indonesisch) brechen um, statt aus der Kachel zu laufen */
 .tile > span, .ans > span { max-width: 100%; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-.saywrap > .tile { padding-top: 46px; }
+.saywrap > .tile { padding-top: 54px; }
 /* Bildkacheln: Das Bild steht mittig und der Lautsprecher in der Ecke daneben, nicht darüber. Das spart je Reihe
    Höhe (13 Kacheln passen auf ein Tablet) und lässt Platz für ein größeres Bild. Sprachkacheln haben kein Bild
    und behalten den Abstand, damit ein langer Name nicht unter den Lautsprecher läuft. */
 .saywrap > .tile.sym, .saywrap > .tile.opt { padding-top: 16px; padding-bottom: 12px; gap: 8px; min-height: 140px; }
 /* 46 Pixel: größer berührt der Kreis am Handy das Bild der Kachel (Kachelbreite etwa 174 Pixel, Bild 76 Pixel). */
-.saywrap > .tile.sym + .say, .saywrap > .tile.opt + .say { width: 46px; height: 46px; top: 4px; inset-inline-end: 4px; }
-/* Der Lautsprecher in einer weißen Kachel braucht einen sichtbaren Rand: Seine Fläche hebt sich sonst kaum ab (1,11:1). */
-.saywrap > .tile + .say { box-shadow: inset 0 0 0 1.5px var(--edge); }
-.saywrap > .tile + .say.playing { box-shadow: none; }
+.saywrap > .tile.sym + .say, .saywrap > .tile.opt + .say { width: 46px; height: 46px; top: 6px; inset-inline-end: 6px; }
+/* Der Lautsprecher in einer Kachel: ruhige Fläche ohne Ring; erkennbar ist er am schwarzen Zeichen (über 14:1). */
+.saywrap > .tile + .say { background: var(--seg); }
+.saywrap > .tile + .say.playing { background: var(--ink); }
 /* „Alles vorlesen“: Die Kachel, die gerade vorgelesen wird, trägt einen Rahmen in der Akzentfarbe. */
 .tile.reading, .ans.reading { outline: 4px solid var(--accent); outline-offset: 2px; }
-.tile.sym .ticon, .tile.opt .ticon { width: 76px; height: 76px; }
-.tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 40px; height: 40px; }
+.tile.sym .ticon, .tile.opt .ticon { width: 64px; height: 68px; }
+.tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 54px; height: 54px; }
 /* Bildkacheln: Das Bild sitzt in jeder Kachel auf derselben Höhe, egal ob die Beschriftung ein-, zwei- oder dreizeilig ist */
 .tile.sym, .tile.opt { justify-content: flex-start; }
 .ans-wrap { flex: 1 1 200px; max-width: 320px; }
@@ -412,7 +416,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 
 /* ---------- Karten und Hinweise ---------- */
 .card { background: var(--surface); border-radius: var(--r-xl); padding: 24px 26px; box-shadow: var(--shadow); }
-.card h1 { margin: 0 0 14px; font-weight: 700; font-size: 1.6rem; letter-spacing: -.015em; }
+.card h1 { margin: 0 0 14px; font-weight: 600; font-size: 1.6rem; letter-spacing: -.015em; }
 .staffbox { margin-top: 26px; background: var(--seg); border-radius: var(--r-lg); padding: 14px 16px; font-size: .95rem; }
 .staffbox.alert { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); }
 .staffbox p { margin: 0 0 6px; }
@@ -422,7 +426,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .menu { display: grid; gap: 10px; }
 .menu > * { justify-content: flex-start; }
 .overlay { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .4); display: flex; align-items: center; justify-content: center; padding: 20px; }
-.dialog { background: var(--surface); border-radius: var(--r-xl); padding: 24px; max-width: 460px; width: 100%; box-shadow: 0 20px 60px rgba(0, 0, 0, .25); font-size: 1.1rem; }
+.dialog { background: var(--surface); border-radius: var(--r-xl); padding: 24px; max-width: 460px; width: 100%; font-size: 1.1rem; }
 .dialog p { margin: 0; }
 .dialog .actions { justify-content: flex-end; }
 
@@ -490,16 +494,16 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 /* ---------- Gespräch ---------- */
 .talk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .langchip {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 14px;
-  border-radius: 14px; background: var(--surface); border: none; box-shadow: var(--shadow); font-size: 1rem;
+  display: inline-flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 18px;
+  border-radius: var(--pill); background: var(--surface); border: none; box-shadow: var(--shadow); font-size: 1rem;
 }
 .langchip strong { font-weight: 600; }
 .langchip .pill { align-self: center; }
 .talk-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 20px; align-items: start; }
 .cats { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; }
 .cat {
-  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; text-align: start;
-  border-radius: var(--r-md); background: transparent; border: none; font-size: 1rem; color: var(--ink);
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 16px; text-align: start;
+  border-radius: var(--pill); background: transparent; border: none; font-size: 1rem; color: var(--ink);
 }
 .cat .ic { width: 22px; height: 22px; }
 .cat.on { background: var(--tint); color: var(--accent); font-weight: 600; }
@@ -512,7 +516,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .ph {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
   grid-template-areas: "play text show" "ans ans ans" "rb rb rb";
-  background: var(--surface); border-radius: var(--r-lg); padding: 12px 14px; box-shadow: var(--shadow);
+  background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow);
 }
 /* Sicherheitsfragen tragen ein kleines Schild vor dem Satz */
 .ph-safety .ph-text strong::before {
@@ -539,8 +543,8 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .ph-ans { grid-area: ans; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding-inline-start: 66px; }
 /* Ja / Nein / Unklar: drei einzelne Knöpfe mit sichtbarem Rand statt eines grauen Balkens. Gewählt bleibt schwarz, ohne Grün und Rot. */
 .ynseg { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-.chipbtn { min-height: 44px; padding: 6px 16px; border-radius: 10px; border: none; background: var(--surface); font-size: .92rem; font-weight: 600; }
-.ynseg .chipbtn { min-width: 80px; min-height: 48px; padding: 8px 14px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--edge); }
+.chipbtn { min-height: 44px; padding: 6px 18px; border-radius: var(--pill); border: none; background: var(--surface); font-size: .92rem; font-weight: 600; }
+.ynseg .chipbtn { min-width: 80px; min-height: 48px; padding: 8px 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); }
 /* Erfasste Antworten sind neutral dunkel, egal ob Ja oder Nein: keine Farbe, die wie eine Wertung wirkt */
 .chipbtn.on, .ynseg .chipbtn.on { background: var(--ink); color: #fff; }
 .readback { grid-area: rb; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--tint); border-radius: var(--r-md); padding: 8px 12px; margin-top: 10px; }
@@ -551,7 +555,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .rule { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .84rem; margin: 8px 4px 0; }
 .rule .ic { width: 18px; height: 18px; }
 .tlog { margin-top: 14px; background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow); }
-.tlog h2 { margin: 0 0 6px; font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.tlog h2 { margin: 0 0 6px; font-size: 1.02rem; font-weight: 600; }
 /* Breites Tablet: Die Antwortleiste steht rechts in derselben Zeile wie der Satz */
 @media (min-width: 1100px) {
   .ph { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "play text ans show" "rb rb rb rb"; }
@@ -569,35 +573,36 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .card.summary { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
 .sum-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .sum-head h1 { margin: 0; flex: 1; font-size: 1.9rem; }
-.casecode { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 10px; font-weight: 600; font-size: .9rem; letter-spacing: .06em; white-space: nowrap; }
-.sexfix { display: inline-flex; align-items: center; gap: 6px; min-height: 50px; padding: 4px 14px; border-radius: var(--r-md); background: var(--seg); font-size: .88rem; font-weight: 600; }
+.casecode { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); box-shadow: var(--shadow); border-radius: var(--pill); padding: 6px 14px; font-weight: 600; font-size: .9rem; letter-spacing: .03em; white-space: nowrap; }
+.sexfix { display: inline-flex; align-items: center; gap: 6px; min-height: 50px; padding: 4px 16px; border-radius: var(--pill); background: var(--seg); font-size: .88rem; font-weight: 600; }
 .sexfix .ic { width: 18px; height: 18px; stroke-width: 2.4; }
 .muted { color: var(--muted); font-weight: 400; }
-.sum-lang { background: var(--tint); color: var(--accent); border-radius: 10px; padding: 4px 14px; font-size: 1.2rem; font-weight: 600; }
+.sum-lang { background: var(--tint); color: var(--accent); border-radius: var(--pill); padding: 4px 16px; font-size: 1.1rem; font-weight: 600; }
 /* Kopf der Übergabe: weswegen die Person da ist, darunter wer sie ist. Ohne Farbe, nur Größe und Stärke. */
-.sum-top { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow); padding: 16px 18px; margin: 4px 0 14px; }
-.sum-top-label { margin: 0 0 4px; font-size: .74rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
-.sum-main { margin: 0; font-size: 1.55rem; font-weight: 700; line-height: 1.25; }
-.sum-who { margin: 8px 0 0; font-size: 1.12rem; font-weight: 600; }
+.sum-top { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow); padding: 20px 22px; margin: 6px 0 14px; }
+.sum-top-label { margin: 0 0 4px; font-size: .88rem; color: var(--accent); font-weight: 600; }
+.sum-main { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.28; }
+.sum-who { margin: 8px 0 0; font-size: 1.08rem; }
 .summary h2.first { margin-top: 4px; }
 .sum-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; }
-.summary h2 { font-size: .74rem; margin: 20px 16px 8px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.summary h2 { font-size: 1.08rem; margin: 28px 4px 10px; font-weight: 600; }
 dl { margin: 0; }
 .kv { display: grid; grid-template-columns: minmax(150px, 40%) 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .kv:last-child { border-bottom: none; }
 dt { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
 dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 /* jede Gruppe der Übergabe ist eine weiße, gruppierte Liste */
-.summary dl { background: var(--surface); border-radius: var(--r-lg); padding: 2px 16px; box-shadow: var(--shadow); }
+.summary dl { background: var(--surface); border-radius: var(--r-lg); padding: 6px 20px; box-shadow: var(--shadow); }
 /* „Noch zu klären": schwarzer Rahmen, keine Warnfarbe und keine klinische Wertung */
-.openbox { background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); border-radius: var(--r-xl); padding: 14px 18px; margin: 8px 0 18px; }
-.openbox strong { font-weight: 700; font-size: 1.05rem; }
+.openbox { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); border-radius: var(--r-xl); padding: 18px 22px; margin: 8px 0 18px; }
+.openbox strong { font-weight: 600; font-size: 1.08rem; }
 .openbox ul { margin: 6px 0 0; padding-inline-start: 20px; }
 .openbox li { margin: 4px 0; }
-.summary .vit-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; background: none; padding: 0; box-shadow: none; border-radius: 0; }
-.vit-tiles .kv { display: flex; flex-direction: column; gap: 2px; border: none; border-radius: 14px; padding: 10px 12px; background: var(--surface); box-shadow: var(--shadow); }
-.vit-tiles dt { font-size: .74rem; }
-.vit-tiles dd { font-size: 1.35rem; font-weight: 700; }
+/* Vitalzeichen: eine Karte mit sechs Werten statt sechs kleiner Kästen */
+.summary .vit-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 20px; padding: 18px 20px; }
+.vit-tiles .kv { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; border: none; padding: 0; }
+.vit-tiles dt { font-size: .82rem; line-height: 1.3; }
+.vit-tiles dd { font-size: 1.35rem; font-weight: 600; }
 .summary .tc { margin-top: 18px; background: var(--surface); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow); }
 .qr { background: #fff; border-radius: var(--r-lg); padding: 10px; box-shadow: var(--shadow); }
 .qr svg { width: 100%; height: auto; display: block; }
@@ -623,7 +628,6 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
 /* ---------- schmale Bildschirme ---------- */
 @media (max-width: 900px) {
   .modes { grid-template-columns: 1fr; }
-  .mode-foot { padding-top: 10px; }
   .home-cols, .ab-grid { grid-template-columns: minmax(0, 1fr); }
   .talk-body { grid-template-columns: minmax(0, 1fr); }
   .cats { flex-direction: row; gap: 6px; overflow-x: auto; position: static; padding-bottom: 6px; margin-inline: calc(-1 * var(--gx)); padding-inline: var(--gx); }
@@ -662,7 +666,8 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .bar-patient .brand > span { display: none; }
   .tool-staff { padding: 6px 10px; }
   .poster-line { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .qicon .ic { width: 88px; height: 88px; padding: 18px; }
+  .qicon .ic { width: 72px; height: 72px; }
+  .qicon.ok .ic { width: 84px; height: 84px; padding: 18px; }
   /* Auswahlseiten: Die Kacheln tragen eigene Bilder, das Themenbild weicht, damit eine Reihe Antworten mehr auf den Bildschirm passt. */
   .qicon.opt-page { display: none; }
   .card { padding: 18px 16px; }
@@ -691,9 +696,9 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
 .primary:active, .secondary:active, .danger:active, .tool:active, .say:active, .ph-play:active, .ph-show:active, .mic:active, .langchip:active { opacity: .78; }
 /* Maus (Vorführung am Rechner): leichte Hervorhebung beim Darüberfahren */
 @media (hover: hover) {
-  .tile:hover, .ans:hover, .mode:hover { box-shadow: 0 0 0 1px rgba(28, 28, 30, .18), 0 4px 14px rgba(0, 0, 0, .08); }
-  .tile.on:hover { box-shadow: inset 0 0 0 3px var(--accent), 0 4px 14px rgba(0, 0, 0, .08); }
-  .navrow:hover { background-color: #faf9f6; }
+  .tile:hover, .ans:hover, .mode:hover, .heat-start:hover { box-shadow: 0 0 0 1px rgba(28, 28, 30, .28); }
+  .tile.on:hover { box-shadow: inset 0 0 0 2.5px var(--accent); }
+  .navrow:hover { background-color: #fbfaf8; }
 }
 /* Lautsprecher ohne Stimme für diese Sprache: kurzes Kopfschütteln und blass */
 @keyframes sila-nope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
@@ -725,7 +730,7 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .summary dl { padding: 0; box-shadow: none; border-radius: 0; }
   .summary .kv { padding: 3px 0; break-inside: avoid; }
   .summary h2 { margin: 10px 0 2px; break-after: avoid; }
-  .summary .vit-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .summary .vit-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 0; }
   .vit-tiles .kv { padding: 5px 8px; border: 1px solid #999; border-radius: 8px; background: #fff; box-shadow: none; }
   .vit-tiles dd { font-size: 12pt; }
   .openbox { padding: 6px 10px; margin: 4px 0 8px; background: #fff; box-shadow: none; border: 1px solid #000; border-radius: 8px; }
@@ -740,6 +745,6 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
 }
 
 @media (max-width: 380px) {
-  .tile.sym .ticon, .tile.opt .ticon { width: 64px; height: 64px; }
-  .tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 34px; height: 34px; }
+  .tile.sym .ticon, .tile.opt .ticon { width: 56px; height: 60px; }
+  .tile.sym .ticon .ic, .tile.opt .ticon .ic { width: 46px; height: 46px; }
 }
