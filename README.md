@@ -14,9 +14,12 @@
 - **What it is not:** not a medical device, not validated, not for use with real patients. The sentences are not clinically reviewed. The translations are drafts; only Urdu has been reviewed in part by a university lecturer of the language. Read-aloud uses the device voice.
 - **Try it:** <https://sadik-deniz-cakmak.github.io/sila-prototyp/> (add `?staff=en` or `?staff=ar` for the staff language). It runs in the browser, also offline after the first load. “Device check” on the start page shows version, offline storage and voices.
 - **Feedback:** the page “What Sila adds for Hajj and Umrah” in the app gives a contact address.
+- **Use:** Sila may be tried out and shown free of charge for research, teaching and evaluation. For any other use, including use with patients, please ask first.
 - **Status:** private, unpaid project; looking for clinicians and researchers who want to evaluate it. The detailed description below is in German.
 
 Stand 29.12.2026, Fassung 0.11.0. Sila (صلة, „Verbindung") hilft Personal und Pilgern, sich in Notaufnahme, Feldklinik und im Freien zu verständigen, wenn sie keine gemeinsame Sprache haben. Der Prototyp ist eine Web-App. Sie läuft im Browser, nach dem ersten Laden auch ohne Internet, und braucht keinen App-Store.
+
+**Nutzung:** Sila darf für Forschung, Lehre und Bewertung kostenlos ausprobiert und gezeigt werden. Für jede andere Nutzung, auch für den Einsatz mit Patienten, bitte vorher anfragen.
 
 **Neu in v0.11.0 (29.12.2026), nur die Gestaltung; Aufbau, Ablauf, Fragen und Texte wie in v0.10.0:** Ruhigeres Bild. Der Grund ist etwas heller, Karten tragen nur einen hauchdünnen Rand und keinen Schatten, Knöpfe sind Pillen oder Kreise. Piktogramme stehen größer und kräftiger, ohne Kreis dahinter; der Lautsprecher in der Kachel hat keinen Ring mehr. Überschriften stehen in normaler Schreibung statt in kleinen Großbuchstaben. Auf der Startseite steht das Zeichen neben dem Text. Die sechs Vitalzeichen der Übergabe stehen in einer Karte statt in sechs Kästen. Geändert ist nur `styles.css` (dazu Fassungsnummer und Farbe des Grundes in `index.html` und im Manifest).
 
