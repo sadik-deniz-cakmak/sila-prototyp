@@ -187,6 +187,12 @@ window.SILA = (function () {
     q_burn_urine: { en: 'Does it burn when you pass urine?', de: 'Brennt es beim Wasserlassen?' },
     q_weak: { en: 'Do you feel very weak?', de: 'Fühlen Sie sich sehr schwach?' },
     q_belly_cramps: { en: 'Do you have stomach cramps?', de: 'Haben Sie Bauchkrämpfe?' },
+    // ----- Warnzeichen aus dem Triage-Werkzeug der WHO, seit v0.12.0, von einem Hajj-Arzt bestätigt -----
+    q_stiff_neck: { en: 'Is your neck stiff when you bend your head forward?', de: 'Ist Ihr Nacken steif, wenn Sie den Kopf nach vorn beugen?' },
+    q_vision_loss: { en: 'Have you suddenly lost all or almost all of your sight, in one eye or both?', de: 'Sehen Sie plötzlich auf einem oder beiden Augen nichts oder fast nichts mehr?' },
+    q_can_urine: { en: 'Can you pass urine?', de: 'Können Sie Wasser lassen?' },
+    q_bleed_unusual: { en: 'Are you bleeding in a way that is not your normal period?', de: 'Haben Sie eine Blutung, die nicht Ihre normale Regelblutung ist?' },
+    q_belly_pain: { en: 'Do you have strong pain in your belly?', de: 'Haben Sie starke Schmerzen im Bauch?' },
 
     // ----- freie Angabe (nur außerhalb der Sicherheitsfragen, deutlich gekennzeichnet) -----
     q_free: { en: 'Please say in your own words what is wrong. Tap the microphone and speak.', de: 'Bitte sagen Sie in Ihren eigenen Worten, was los ist. Tippen Sie auf das Mikrofon und sprechen Sie.' },
@@ -590,6 +596,11 @@ window.SILA = (function () {
     lbl_burn_urine: { en: 'Burning when passing urine', de: 'Brennen beim Wasserlassen' },
     lbl_meds_list: { en: 'Has a list of medicines', de: 'Medikamentenliste dabei' },
     lbl_weak: { en: 'Marked weakness', de: 'Starke Schwäche' },
+    lbl_stiff_neck: { en: 'Stiff neck', de: 'Steifer Nacken' },
+    lbl_vision_loss: { en: 'Sudden loss of sight', de: 'Plötzlicher Sehverlust' },
+    lbl_can_urine: { en: 'Able to pass urine', de: 'Kann Wasser lassen' },
+    lbl_bleed_unusual: { en: 'Bleeding, not the normal period', de: 'Blutung außerhalb der Regel' },
+    lbl_belly_pain: { en: 'Strong belly pain', de: 'Starke Bauchschmerzen' },
     lbl_lost: { en: 'Lost group', de: 'Gruppe verloren' },
     lbl_free: { en: 'Free description', de: 'Freie Angabe' },
     lbl_more: { en: 'Further problems', de: 'Weitere Anliegen' },
@@ -720,6 +731,12 @@ window.SILA = (function () {
     discharge: { type: 'yn', text: 'q_discharge', label: 'lbl_discharge', icon: 'woman' },
     burn_urine: { type: 'yn', text: 'q_burn_urine', label: 'lbl_burn_urine', icon: 'urine' },
     weak: { type: 'yn', text: 'q_weak', label: 'lbl_weak', icon: 'weak' },
+    // seit v0.12.0: Warnzeichen aus dem Triage-Werkzeug der WHO. Sila fragt und gibt weiter; es leitet daraus nichts ab.
+    stiff_neck: { type: 'yn', text: 'q_stiff_neck', label: 'lbl_stiff_neck', icon: 'head' },
+    vision_loss: { type: 'yn', text: 'q_vision_loss', label: 'lbl_vision_loss', icon: 'eye' },
+    can_urine: { type: 'yn', text: 'q_can_urine', label: 'lbl_can_urine', icon: 'urine' },
+    bleed_unusual: { type: 'yn', text: 'q_bleed_unusual', label: 'lbl_bleed_unusual', icon: 'woman' },
+    belly_pain: { type: 'yn', text: 'q_belly_pain', label: 'lbl_belly_pain', icon: 'stomach' },
     other: { type: 'free', text: 'q_free', label: 'lbl_free', icon: 'speech' },
     lost: { type: 'info', text: 'q_lost', label: 'lbl_lost', icon: 'group', autoHuman: 'lost' },
     more: { type: 'board', text: 'q_more', label: 'lbl_more', icon: 'other' },
@@ -753,20 +770,20 @@ window.SILA = (function () {
     { id: 'sym_bleed', icon: 'bleed', follow: ['where', 'onset', 'bleed_now'] },
     { id: 'sym_injury', icon: 'injury', follow: ['where', 'onset', 'how_injury', 'pain', 'move_limb', 'head_hit'] },
     { id: 'sym_weak', icon: 'weak', follow: ['onset', 'one_side', 'speech', 'headache'] },
-    { id: 'sym_head', icon: 'head', follow: ['onset', 'pain', 'fever', 'nausea', 'vomit', 'seizure'] },
+    { id: 'sym_head', icon: 'head', follow: ['onset', 'pain', 'fever', 'stiff_neck', 'nausea', 'vomit', 'seizure'] },
     { id: 'sym_other', icon: 'other', follow: ['more'] }
   ];
 
   // Zweite Bildtafel hinter „Etwas anderes", damit weniger Fälle in einer Sackgasse enden.
   var SYMPTOMS2 = [
     { id: 'sym_feet', icon: 'foot', follow: ['onset', 'pain', 'walk', 'bleed_pus', 'swollen'] },
-    { id: 'sym_eye', icon: 'eye', follow: ['onset', 'pain', 'eye_itch', 'pus'] },
+    { id: 'sym_eye', icon: 'eye', follow: ['onset', 'vision_loss', 'pain', 'eye_itch', 'pus'] },
     { id: 'sym_ear', icon: 'ear', follow: ['onset', 'pain', 'fever', 'ear_discharge'] },
     { id: 'sym_tooth', icon: 'tooth', follow: ['onset', 'pain'] },
     { id: 'sym_skin', icon: 'skin', follow: ['onset', 'fever', 'itch', 'rash_spread'] },
-    { id: 'sym_urine', icon: 'urine', follow: ['onset', 'pain', 'fever', 'blood_urine'] },
+    { id: 'sym_urine', icon: 'urine', follow: ['onset', 'can_urine', 'pain', 'fever', 'blood_urine'] },
     { id: 'sym_stomach', icon: 'stomach', follow: ['onset', 'pain', 'constip', 'heartburn'] },
-    { id: 'sym_women', icon: 'woman', follow: ['onset', 'pain', 'missed_period', 'last_period', 'discharge', 'burn_urine'] },
+    { id: 'sym_women', icon: 'woman', follow: ['onset', 'bleed_unusual', 'belly_pain', 'pain', 'missed_period', 'last_period', 'discharge', 'burn_urine'] },
     { id: 'sym_fear', icon: 'fear', follow: ['onset'] },
     { id: 'sym_lost', icon: 'group', follow: ['lost'] },
     { id: 'sym_meds_out', icon: 'pill', follow: [] },
@@ -965,6 +982,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO, FEEDBACK: FEEDBACK,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.11.0'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.12.0'
   };
 })();

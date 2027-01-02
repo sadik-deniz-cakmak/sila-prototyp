@@ -2405,6 +2405,53 @@ if (STRICT) {
   ok(Object.keys(C.Q).filter(k => C.Q[k].autoHuman).join() === 'lost', 'keine neue automatische Reaktion auf Antworten');
 }
 
+// ---------- 19e. Fassung 0.12.0: vier Warnzeichen aus dem Triage-Werkzeug der WHO ----------
+// Sila fragt danach und gibt die Antwort weiter. Es hebt nichts hervor, stuft nichts ein und ruft niemanden von selbst.
+{
+  const NEU = { sym_head: ['stiff_neck'], sym_eye: ['vision_loss'], sym_urine: ['can_urine'], sym_women: ['bleed_unusual', 'belly_pain'] };
+  const alle = [].concat(...Object.values(NEU));
+  const tafel1 = C.SYMPTOMS.map(x => x.id);
+  const sb = {}; sb.window = sb; vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(root, 'lang', 'ar.js'), 'utf8'), sb);
+  const arS = sb.SILA_LANG.ar.S;
+  const durchlauf = (sym, antwort) => {
+    const W = boot();
+    W.click('new-self'); W.click('lang', 'de'); W.click('langconfirm', 'yes'); W.click('consent', 'yes'); W.click('sex', 'f');
+    if (tafel1.includes(sym)) { W.click('sym', sym); W.click('sym-done'); } else { W.click('sym', 'sym_other'); W.click('sym-done'); W.click('sel', sym); W.click('sel-done'); }
+    const seiten = [];
+    for (let i = 0; i < 40 && !W.html().includes(escHtml(C.P.q_allergy.de)); i++) {
+      const h = W.html(); seiten.push(h);
+      let m;
+      if (h.includes('data-act="ans" data-val="yes"')) W.click('ans', antwort);
+      else if ((m = h.match(/data-act="ans" data-val="([^"]+)"/))) W.click('ans', m[1]);
+      else if ((m = h.match(/data-act="sel" data-val="([^"]+)"/))) { W.click('sel', m[1]); W.click('sel-done'); }
+      else break;
+    }
+    ok(W.html().includes(escHtml(C.P.q_allergy.de)), `Warnzeichen: ${sym} erreicht die Sicherheitsfragen`);
+    W.click('staffmenu'); W.click('to-summary');
+    return { seiten: seiten.join('\n'), ende: W.html(), W };
+  };
+  Object.entries(NEU).forEach(([sym, qs]) => {
+    const ja = durchlauf(sym, 'yes'), nein = durchlauf(sym, 'no');
+    qs.forEach(q => {
+      ok(C.Q[q].type === 'yn' && !C.Q[q].safety && !C.Q[q].autoHuman && !C.Q[q].then, `Warnzeichen: ${q} ist eine schlichte Ja-Nein-Frage ohne Folgen`);
+      ok(ja.seiten.includes(escHtml(C.P[C.Q[q].text].de)), `Warnzeichen: ${q} wird bei ${sym} gefragt`);
+      ['de', 'en', 'ar'].forEach(l => {
+        ja.W.click('staffLang', l);
+        const lbl = l === 'ar' ? arS[C.Q[q].label] : C.S[C.Q[q].label][l];
+        ok(lbl && ja.W.html().includes(escHtml(lbl)), `Warnzeichen: Übergabe auf ${l} nennt ${q}`);
+      });
+    });
+    // „Ja" und „Nein" sehen in der Übergabe gleich aus: gleich viele Hinweise, gleiche Klassen, kein Abruf eines Menschen
+    const form = h => (h.match(/class="[^"]*"/g) || []).join();
+    ok(form(ja.ende) === form(nein.ende), `Warnzeichen: ${sym}, die Übergabe hebt ein Ja nicht hervor`);
+  });
+  // nur dort, wo sie hingehören
+  C.SYMPTOMS.concat(C.SYMPTOMS2).forEach(x => alle.forEach(q => {
+    if (x.follow.includes(q)) ok((NEU[x.id] || []).includes(q), `Warnzeichen: ${q} steht unerwartet bei ${x.id}`);
+  }));
+}
+
 // ---------- 20. Keine Steuerzeichen in den Texten ----------
 // Ein misslungenes Suchen-und-Ersetzen kann Satzzeichen durch unsichtbare Zeichen ersetzen; das fiele sonst niemandem auf.
 ['content.js'].concat(LANG_FILES.map(f => 'lang/' + f)).forEach(f => {

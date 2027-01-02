@@ -13,6 +13,16 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 - **Einverständnis:** Sätze mit „Sind Sie einverstanden?" (`consent_q`, `t_clothes`, `t_uncover`, `t_ok_q`; bis 06.12.2026 hieß es im Ausgangstext „Ist das in Ordnung?"). Ein „Ja" muss eindeutig Zustimmung bedeuten.
 - **Dritte Personen:** Arzt, Dolmetscher und Begleitperson stehen meist in der allgemeinen Form. Wo die Sprache das Geschlecht zeigt, kann eine Patientin etwas anderes erwarten.
 
+## Neue Sätze in Version 0.12.0 (01.01.2027)
+
+Fünf Ja-Nein-Fragen nach Warnzeichen: `q_stiff_neck`, `q_vision_loss`, `q_can_urine`, `q_bleed_unusual`, `q_belly_pain`. Alle Übersetzungen sind Entwürfe von Claude, einmal maschinell gegengelesen, auch in Urdu.
+
+Bitte besonders prüfen:
+- `q_bleed_unusual` erscheint nur bei „Frauengesundheit oder Schwangerschaft“. Gesucht ist ein höflicher Satz, den auch eine Schwangere mit einer Blutung mit „Ja“ beantwortet. Er soll nicht nach dem Grund fragen.
+- `q_can_urine`: Hier ist „Nein“ das Warnzeichen. Der Satz muss „Können Sie überhaupt Wasser lassen?“ meinen, nicht „Müssen Sie?“.
+- `q_stiff_neck`: das Alltagswort für einen steifen Nacken, am unsichersten in Hausa.
+- `q_vision_loss`: „ganz oder fast ganz“, nicht „schlechter als sonst“.
+
 ## Neue Sätze in Version 0.7.0 (26.12.2026)
 
 42 Sätze sind neu: die Altersfrage, die Kacheln „Kopfschmerzen" und „Magenprobleme", Folgefragen zu zehn Beschwerden (unter anderem Durchfall, Unfallhergang, Regelblutung, Ausfluss) und drei Sätze für den Hitzefall. Sie stehen in `content.js` unter „Folgefragen seit v0.7.0". Alle Übersetzungen sind maschinelle Entwürfe; jede Sprache wurde einmal blind zurückübersetzt und verglichen, 45 Stellen wurden danach geändert. Kein Mensch hat diese Sätze gelesen, auch nicht im Urdu: Der Lektor kennt nur die 184 älteren Sätze.
