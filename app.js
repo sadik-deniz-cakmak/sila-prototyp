@@ -57,14 +57,30 @@
     });
   });
 
+  // min und max sind reine Eingabegrenzen gegen Tippfehler („394" statt „39,4"), keine klinischen Schwellen. Sie sind
+  // absichtlich so weit, dass ein wirklich gemessener Wert nicht darunter fällt; Fachleute sollen sie noch ansehen (TEC-13).
   var VITALS = [
-    { k: 'temp', l: 'vit_temp', req: true, step: '0.1', min: 30, max: 45 },
-    { k: 'pulse', l: 'vit_pulse', req: true, step: '1', min: 20, max: 250 },
-    { k: 'sys', l: 'vit_sys', req: true, step: '1', min: 40, max: 300 },
-    { k: 'dia', l: 'vit_dia', req: false, step: '1', min: 20, max: 200 },
-    { k: 'spo2', l: 'vit_spo2', req: true, step: '1', min: 50, max: 100 },
-    { k: 'rr', l: 'vit_rr', req: false, step: '1', min: 4, max: 80 }
+    { k: 'temp', l: 'vit_temp', req: true, min: 20, max: 50 },
+    { k: 'pulse', l: 'vit_pulse', req: true, min: 10, max: 350 },
+    { k: 'sys', l: 'vit_sys', req: true, min: 30, max: 350 },
+    { k: 'dia', l: 'vit_dia', req: false, min: 10, max: 250 },
+    { k: 'spo2', l: 'vit_spo2', req: true, min: 20, max: 100 },
+    { k: 'rr', l: 'vit_rr', req: false, min: 2, max: 120 }
   ];
+  // Eingabe vereinheitlichen: Komma, arabische und persische Ziffern werden zu lateinischen Ziffern mit Punkt
+  function normNum(s) {
+    return String(s === undefined || s === null ? '' : s).slice(0, 12)
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/[,\u066B\u060C]/g, '.').replace(/\s+/g, '').slice(0, 8);
+  }
+  // true, wenn der Wert eine Zahl innerhalb der Eingabegrenzen ist; leere Felder gelten als in Ordnung
+  function vitOk(v, x) {
+    if (x === undefined || x === '') return true;
+    return /^\d{1,3}(\.\d{1,2})?$/.test(x) && Number(x) >= v.min && Number(x) <= v.max;
+  }
+  function vitDef(k) { return VITALS.filter(function (v) { return v.k === k; })[0]; }
+  function anyVital() { return VITALS.some(function (v) { return st.vitals[v.k] !== undefined && st.vitals[v.k] !== ''; }); }
 
   // ---------- Einstellungen und anonyme Zähler (nur diese landen im Browser-Speicher) ----------
   function pref(k, d) {
@@ -92,7 +108,7 @@
       s.n++;
       s.lang[st.selLang] = (Number(s.lang[st.selLang]) || 0) + 1;
       usedModes().forEach(function (m) { s.mode[m] = (Number(s.mode[m]) || 0) + 1; });
-      s.human += st.human.length;
+      s.human += personRequests();
       setPref('stats', JSON.stringify(s));
     } catch (e) { /* ohne Zähler weiter */ }
   }
@@ -125,7 +141,7 @@
       answers: {}, safety: {}, tries: {}, pending: null, sel: [], hist: [], autoDone: {},
       talk: { profile: 'clinic', cat: null, log: [], pend: null, show: null, asked: {} },
       langSwitch: [], ownAt: null, ownDur: null,
-      vitals: {}, triageCat: '', human: [], companion: null, interp: null, free: null, rec: null,
+      vitals: {}, vitalsAt: null, triageCat: '', human: [], humanOwn: 0, companion: null, interp: null, free: null, rec: null,
       startedAt: null, t0: 0, endedAt: null, patientDoneAt: null, imported: false,
       returnTo: null, returnFresh: false, menuFrom: null, notice: null, copied: null, dialog: null, scanErr: null, events: [],
       restored: 0
@@ -135,7 +151,13 @@
   var current = {};
   // Zeitpunkt des letzten Seitenwechsels und Sperrzeit gegen Doppeltippen (Millisekunden)
   var shownAt = 0;
+  var pageNo = 0;   // zählt Seitenwechsel, auch von einer Frage zur nächsten (dieselbe Ansicht, andere Seite)
   var TAP_GUARD_MS = 350;
+  // Auswahlkacheln und Antworten, bei denen ein zweiter Tipp die Wahl zurücknimmt: Der zweite Tipp eines Doppeltipps
+  // zählt dort nicht, sonst leuchtet die Kachel auf und geht gleich wieder aus.
+  var TOGGLE_GUARD_MS = 500;
+  var TOGGLES = { sym: 1, sel: 1, tans: 1, tsex: 1 };
+  var lastToggle = { k: '', at: 0 };
 
   // ---------- Hilfsfunktionen ----------
   function esc(s) {
@@ -220,12 +242,17 @@
   function toggleIn(arr, v) { var i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1); else arr.push(v); }
   function hasSelf() { return st.imported || st.consent === 'yes' || st.symptoms.length > 0; }
   // Kurzer Zufallscode je Fall, damit Ausdruck, QR-Code und Person zusammenfinden. Kein Name, keine Nummer der Person.
+  // Drei verschiedene Buchstaben (ohne Vokale, damit keine Wörter entstehen) und drei Ziffern: rund 940.000 Codes.
+  // Bis v0.12.0 waren es zwei und zwei (17.689); bei 150 gleichzeitig
+  // offenen Fällen kam in fast der Hälfte der Messungen ein Code doppelt vor.
   function newCode() {
-    var A = 'ACDEFHJKLMNPRTUVWXY', D = '2345679', c = '';
-    for (var i = 0; i < 2; i++) c += A.charAt(Math.floor(Math.random() * A.length));
-    for (var j = 0; j < 2; j++) c += D.charAt(Math.floor(Math.random() * D.length));
+    var A = 'CDFHJKLMNPRTVWX', D = '2345679', c = '';
+    while (c.length < 3) { var b = A.charAt(Math.floor(Math.random() * A.length)); if (c.indexOf(b) < 0) c += b; }
+    for (var j = 0; j < 3; j++) c += D.charAt(Math.floor(Math.random() * D.length));
     return c;
   }
+  // gültige Codes: neu (HKT472) und aus älteren Fassungen (HK47)
+  var CODE_RE = /^(?:[A-Z]{3}\d{3}|[A-Z]{2}\d{2})$/;
   function codeChip() { return st.code ? '<span class="casecode" dir="ltr">' + S('case_code') + ' ' + esc(st.code) + '</span>' : ''; }
   function talkAnswers() { return st.talk.log.filter(function (e) { return e.v !== 'said'; }); }
   function talkSaid() { return st.talk.log.filter(function (e) { return e.v === 'said'; }); }
@@ -611,10 +638,11 @@
       };
     },
 
+    // „Nein" bleibt ein Nein. Wer sich nur vertippt hat, kommt mit dem Zurück-Pfeil wieder zur Einwilligung.
     consent_no: function () {
       return {
-        patient: true, noHuman: OWN,
-        html: qline(pspan('consent_no')) + (OWN ? '<div class="done-row">' + btn('secondary', 'end-now', P('back')) + '</div>'
+        patient: true, back: true, noHuman: OWN,
+        html: qline(pspan('consent_no')) + (OWN ? ''
           : staffBox('<strong>' + S('for_staff') + ':</strong> ' + S('consent_refused') +
             '<div class="actions">' + btn('secondary', 'end-now', S('to_home')) + '</div>')),
         speak: tp('consent_no'), speakIds: ['consent_no']
@@ -714,9 +742,16 @@
     selfcode: function () {
       return {
         patient: true, noHuman: true, progress: 1,
-        html: qline(pspan('self_code_title')) + '<div class="selfqr">' + qrSvg(ownSaved ? ownSaved.p : payload()) + '</div><p class="center">' + codeChip() + '</p><p class="lead center">' + P('self_code_hint') + '</p>',
+        html: qline(pspan('self_code_title')) + '<div class="selfqr">' + qrSvg(ownSaved ? ownSaved.p : payload()) + '</div><p class="center">' + codeChip() + '</p><p class="lead center">' + P('self_code_hint') + '</p>' +
+          // am Ende der Seite, nicht in der festen Leiste: Dort verdeckte der Knopf den Code, den das Personal einliest
+          '<div class="own-del">' + btn('secondary', 'go', P('own_del'), 'trash', 'owndel') + '</div>',
         speak: tp('self_code_title'), speakIds: ['self_code_title']
       };
+    },
+    // Rückfrage vor dem Löschen: Danach beginnt die Seite neu, auch für eine zweite Person am selben Handy
+    owndel: function () {
+      if (!OWN) return VIEWS.home();
+      return { patient: true, back: true, noHuman: true, html: '<div class="selfqr small-qr">' + qrSvg(ownSaved ? ownSaved.p : payload()) + '</div>' + qline(pspan('own_del_q')) + ynButtons('owndel', false), speak: tp('own_del_q'), speakIds: ['own_del_q'] };
     },
 
     human: function () {
@@ -849,7 +884,8 @@
       var f = VITALS.map(function (v) {
         var val = st.vitals[v.k] !== undefined ? esc(st.vitals[v.k]) : '';
         return '<label class="vital"><span>' + S(v.l) + (v.req ? ' *' : '') + '</span>' +
-          '<input type="number" inputmode="decimal" step="' + v.step + '" min="' + v.min + '" max="' + v.max + '" data-vital="' + v.k + '" value="' + val + '" autocomplete="off"></label>';
+          '<input type="text" inputmode="decimal" maxlength="12" dir="ltr" data-vital="' + v.k + '" value="' + val + '" autocomplete="off">' +
+          '<span class="vit-note" id="vit-note-' + v.k + '">' + vitNote(v) + '</span></label>';
       }).join('');
       return {
         html: '<section class="card"><h1>' + S('vitals_title') + '</h1><div class="vitals">' + f + '</div>' +
@@ -964,14 +1000,20 @@
       var vit = VITALS.map(function (v) {
         var x = st.vitals[v.k];
         var empty = x === undefined || x === '';
-        return kv(S(v.l), empty ? (v.req ? '<span class="warnmark">' + S('missing_value') + '</span>' : '–') : esc(x));
+        if (empty) return kv(S(v.l), v.req ? '<span class="warnmark">' + S('missing_value') + '</span>' : '–');
+        if (vitOk(v, x)) return kv(S(v.l), esc(x));
+        open.push(S(v.l) + ': ' + esc(x) + ' · ' + S('vit_check_short'));
+        return kv(S(v.l), '<span class="small">' + S('vit_check_short') + '</span> ' + esc(x));
       }).join('');
       var timeLine = st.startedAt ? esc(dateShort(st.startedAt)) + ', ' + hhmm(st.startedAt) + ' · ' + mmss((dur() || 0) * 1000) + ' ' + S('minutes') : '–';
-      var humanLine = st.human.length ? st.human.map(function (h) {
+      var byPerson = st.human.filter(function (h) { return h.r !== 'staff'; });
+      var byStaff = st.human.filter(function (h) { return h.r === 'staff'; });
+      var humanLine = personRequests() ? (st.humanOwn ? [S('sum_human_own', { n: st.humanOwn })] : []).concat(byPerson.map(function (h) {
         var why = h.r === 'free' ? ' · ' + S('lbl_free') : h.r === 'lost' ? ' · ' + S('lbl_lost') : '';
         return '+' + mmss(h.t) + (h.f ? ' ♀' : '') + why;
-      }).join(', ') : S('sum_none');
-      var interpLine = st.interp ? S('sum_interp_val', { t: '+' + mmss(st.interp.t) }) : S('sum_none');
+      })).join(', ') : S('sum_none');
+      var interpLine = st.interp ? S('sum_interp_val', { t: '+' + mmss(st.interp.t) })
+        : byStaff.length ? S('sum_interp_staff', { t: '+' + mmss(byStaff[0].t) }) : S('sum_none');
       // eingelesener Code: wann die Person am Handy geantwortet hat (Uhr des Handys) steht neben dem Einlesen
       var ownLine = st.imported && st.ownAt ? kv(S('sum_own_time'), esc(dateShort(new Date(st.ownAt))) + ', ' + hhmm(new Date(st.ownAt)) +
         (st.ownDur !== null ? ' · ' + mmss(st.ownDur * 1000) + ' ' + S('minutes') : '')) : '';
@@ -996,7 +1038,7 @@
       if (missingList().length) open.push(missingText());
       function sec(title, body) { return body ? '<h2>' + S(title) + '</h2><dl>' + body + '</dl>' : ''; }
       var openBox = open.length ? '<div class="openbox"><strong>' + S('sum_open') + '</strong><ul>' + open.map(function (o) { return '<li>' + o + '</li>'; }).join('') + '</ul></div>' : '';
-      var body = '<h2 class="first">' + S('sum_vitals') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
+      var body = '<h2 class="first">' + S('sum_vitals') + (st.vitalsAt && anyVital() ? ' <span class="small">· ' + S('vit_time', { t: hhmm(new Date(st.vitalsAt)) }) + '</span>' : '') + '</h2><dl class="vit-tiles">' + vit + '</dl>' +
         sec('sum_answers', ans) + sec('sum_safety', saf) + sec('sum_pilgrim', pil) +
         sec('sum_talk', tk + (said.length ? kv(S('sum_said'), said.map(function (e) { return esc(look(C.P, e.id, st.staffLang)); }).join(' · ')) : '')) +
         '<h2>' + S('sum_meta') + '</h2><dl class="meta">' + metaHead + switchLine + ownLine + kv(S(st.imported ? 'sum_time_read' : 'sum_time'), timeLine) + kv(S('sum_human'), humanLine) + kv(S('sum_interp'), interpLine) +
@@ -1027,6 +1069,8 @@
   function missingList() {
     return VITALS.filter(function (v) { return v.req && (st.vitals[v.k] === undefined || st.vitals[v.k] === ''); });
   }
+  // Neutraler Hinweis am Feld, ohne Farbe und ohne klinische Aussage
+  function vitNote(v) { return vitOk(v, st.vitals[v.k]) ? '' : S('vit_check', { a: v.min, b: v.max }); }
   function missingText() {
     var m = missingList();
     if (!m.length) return S('vit_complete');
@@ -1104,6 +1148,8 @@
     }
     if (st.screen === 'main') { go(st.women ? 'consent' : 'sex'); return; }
     if (st.screen === 'sex') { go('consent'); return; }
+    if (st.screen === 'consent_no') { st.consent = null; go('consent'); return; }
+    if (st.screen === 'owndel') { go('selfcode'); return; }
     if (st.screen === 'consent') { go(st.selLang ? 'langconfirm' : 'lang'); return; }
     if (st.screen === 'langconfirm') { st.selLang = null; st.pLang = 'en'; go('lang'); }
   }
@@ -1241,6 +1287,8 @@
   }
 
   // fresh: Das Rücksprungziel ist eine neue Frage (automatische Anfrage), nicht die Seite, von der man kam
+  // Anfragen der Person: ohne den Knopf „Dolmetschung" des Personals, mit den Anfragen aus einem eingelesenen Code
+  function personRequests() { return st.human.filter(function (h) { return h.r !== 'staff'; }).length + st.humanOwn; }
   function requestHuman(reason, returnTo, fresh) {
     st.returnTo = returnTo;
     st.returnFresh = !!fresh;
@@ -1343,7 +1391,7 @@
     st.symptoms = []; st.queue = []; st.qi = 0;
     st.answers = {}; st.safety = {}; st.tries = {}; st.pending = null; st.sel = []; st.hist = []; st.autoDone = {};
     st.free = null; st.patientDoneAt = null;
-    if (!staffData) { st.code = newCode(); st.human = []; st.companion = null; }
+    if (!staffData) { st.code = newCode(); st.human = []; st.humanOwn = 0; st.companion = null; }
     log('self_reset', staffData ? 'same-case' : 'new-code');
   }
 
@@ -1356,15 +1404,18 @@
     if (st.women) { st.sex = 'f'; st.sexBy = 'staff'; }
     log('start', mode);
   }
-  // ---------- Eigenes Handy: Der fertige Code übersteht ein Neuladen ----------
+  // ---------- Eigenes Handy: Zwischenstand und fertiger Code überstehen ein Neuladen ----------
   // Handys räumen wartende Seiten aus dem Speicher; ohne das müsste die Person nach dem Warten alles neu
-  // beantworten. Der Code liegt nur im Sitzungsspeicher dieses Fensters und verschwindet, wenn die Seite
-  // geschlossen wird. Genau das sagt der Text unter dem Code.
+  // beantworten. Beides liegt nur im Sitzungsspeicher dieses Fensters und verschwindet, wenn die Seite
+  // geschlossen wird (das sagt der Text unter dem Code) oder wenn die Person „Antworten löschen" wählt. Manche Browser
+  // holen geschlossene Fenster samt Speicher zurück; deshalb gilt der Code höchstens OWN_KEEP_MS, der Zwischenstand
+  // (seit v0.12.1, gleicher Weg wie am Klinikgerät, siehe unten) KEEP_MS ohne Tipp.
+  var OWN_KEEP_MS = 12 * 60 * 60 * 1000;
   var ownSaved = null;
   function ownStore() { try { return window.sessionStorage || null; } catch (e) { return null; } }
   function saveOwn() {
     var s = ownStore();
-    ownSaved = { p: payload(), c: st.code, l: st.pLang, s: st.selLang };
+    ownSaved = { p: payload(), c: st.code, l: st.pLang, s: st.selLang, t: Date.now() };
     if (s) { try { s.setItem('sila.own', JSON.stringify(ownSaved)); } catch (e) { /* ohne Speicher weiter */ } }
   }
   function clearOwn() {
@@ -1379,7 +1430,10 @@
     try {
       var o = JSON.parse(s.getItem('sila.own') || 'null');
       if (o && typeof o.p === 'string' && o.p.length < 4000 && JSON.parse(o.p).v === 1 &&
-        typeof o.c === 'string' && /^[A-Z]{2}\d{2}$/.test(o.c) && own(LANG, o.l) && own(LANG, o.s)) return o;
+        typeof o.c === 'string' && CODE_RE.test(o.c) && own(LANG, o.l) && own(LANG, o.s)) {
+        if (typeof o.t !== 'number') o.t = Date.now();   // Code einer älteren Fassung ohne Zeitangabe: zählt ab jetzt
+        if (Date.now() - o.t <= OWN_KEEP_MS && o.t - Date.now() <= 60000) return o;
+      }
     } catch (e) { /* beschädigt */ }
     return null;
   }
@@ -1387,6 +1441,8 @@
     startCase('self');
     st.code = o.c; st.pLang = o.l; st.selLang = o.s; st.patientDoneAt = 1;
     ownSaved = o;
+    var s = ownStore();
+    if (s) { try { s.setItem('sila.own', JSON.stringify(o)); } catch (e) { /* ohne Speicher weiter */ } }
     go('selfcode');
   }
 
@@ -1394,28 +1450,30 @@
   // Ein Wisch nach unten lädt auf Android die Seite neu, und Browser räumen wartende Seiten aus dem Speicher: Ohne das
   // begänne die Person von vorn. Der Fall liegt deshalb zusätzlich im Sitzungsspeicher dieses Fensters. Er verschwindet
   // mit „Fall beenden", mit dem Schließen des Fensters und nach KEEP_MS ohne Tipp. Nicht gesichert werden der
-  // Beispielfall, das Satzbuch für Helfer (keine Falldaten), Schauseiten (?demo=) und das eigene Handy (eigener Weg).
+  // Beispielfall, das Satzbuch für Helfer (keine Falldaten) und Schauseiten (?demo=). Das eigene Handy hat einen eigenen
+  // Schlüssel; sobald der fertige Code steht, ersetzt er dort den Zwischenstand.
   var KEEP_MS = 60 * 60 * 1000;
   // dieselbe Fassungsreihe: die ersten zwei Zahlen stimmen überein (0.10.0 und 0.10.3 ja, 0.10.0 und 0.11.0 nein)
   function sameLine(a, b) {
     var x = String(a).split('.'), y = String(b).split('.');
     return x.length === 3 && y.length === 3 && x[0] === y[0] && x[1] === y[1];
   }
-  function keepable() { return !OWN && !mode && !!st.startedAt && !st.sample && st.mode !== 'field'; }
+  var CASE_KEY = OWN ? 'sila.owncase' : 'sila.case';
+  function keepable() { return !mode && !!st.startedAt && !st.sample && st.mode !== 'field' && !(OWN && (ownSaved || !st.selLang)); }
   function clearCase() {
     var s = ownStore();
-    if (s) { try { s.removeItem('sila.case'); } catch (e) { /* ohne Speicher weiter */ } }
+    if (s) { try { s.removeItem(CASE_KEY); } catch (e) { /* ohne Speicher weiter */ } }
   }
   function saveCase() {
     var s = ownStore();
     if (!s) return;
-    if (!keepable()) { if (!OWN) clearCase(); return; }
+    if (!keepable()) { clearCase(); return; }
     try {
       var copy = {};
       Object.keys(st).forEach(function (k) { copy[k] = st[k]; });
       copy.rec = null; copy.dialog = null; copy.copied = null; copy.notice = null; copy.t0 = 0;
       copy.startedAt = st.startedAt.getTime();
-      s.setItem('sila.case', JSON.stringify({ v: C.VERSION, at: Date.now(), ms: elapsed(), st: copy }));
+      s.setItem(CASE_KEY, JSON.stringify({ v: C.VERSION, at: Date.now(), ms: elapsed(), st: copy }));
     } catch (e) { /* voller oder gesperrter Speicher: Der Fall läuft im Arbeitsspeicher weiter */ }
   }
   // Der Speicher kann beschädigt, veraltet oder von einer anderen Fassung sein: Nur eine erwartete Form gilt.
@@ -1423,11 +1481,13 @@
     var s = ownStore();
     if (!s) return null;
     try {
-      var o = JSON.parse(s.getItem('sila.case') || 'null');
+      var o = JSON.parse(s.getItem(CASE_KEY) || 'null');
       var x = o && o.st;
       var now = Date.now();
       if (!o || !sameLine(o.v, C.VERSION) || typeof o.at !== 'number' || now - o.at > KEEP_MS || o.at - now > 60000) return null;
-      if (!x || typeof x !== 'object' || typeof x.startedAt !== 'number' || !/^[A-Z]{2}\d{2}$/.test(String(x.code))) return null;
+      if (!x || typeof x !== 'object' || typeof x.startedAt !== 'number' || !CODE_RE.test(String(x.code))) return null;
+      // am eigenen Handy nur Seiten der Person
+      if (OWN && (x.mode !== 'self' || ['lang', 'langconfirm', 'missing', 'consent', 'consent_no', 'sex', 'main', 'q', 'confirm', 'human'].indexOf(x.screen) < 0)) return null;
       if (!own(VIEWS, x.screen) || x.screen === 'home' || !SL[x.staffLang] || !own(LANG, x.pLang)) return null;
       if (x.selLang !== null && !own(LANG, x.selLang)) return null;
       if (x.sample || x.mode === 'field' || !Array.isArray(x.queue) || !Array.isArray(x.symptoms) || !x.talk || !Array.isArray(x.talk.log)) return null;
@@ -1445,13 +1505,14 @@
     if (base.interp && base.interp.status === 'connecting') base.interp.status = 'connected';
     st = base;
     log('restored', st.screen);
-    try { render(); } catch (e) { clearCase(); st = blank(); render(); return; }
+    try { render(); } catch (e) { clearCase(); st = blank(); if (OWN) { startCase('self'); go('lang'); } else render(); return; }
     shownAt = Date.now();
     saveCase();
   }
 
   function resetCase(count) {
-    if (OWN) clearOwn(); else clearCase();
+    if (OWN) clearOwn();
+    clearCase();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (st.rec) { try { st.rec.stop(); } catch (e) { /* schon beendet */ } }
     stopScan();
@@ -1558,7 +1619,7 @@
       v: 1, app: 'sila-demo-' + C.VERSION, id: st.code, l: st.selLang, ui: st.pLang, x: st.sex, xb: st.sexBy === 'person' ? 1 : 0, w: st.women ? 1 : 0, m: usedModes(),
       t: st.startedAt ? st.startedAt.toISOString().slice(0, 16) + 'Z' : null, d: dur(),
       c: st.symptoms.map(function (s) { return s.replace('sym_', ''); }),
-      a: {}, s: {}, tk: [], vt: {}, h: st.human.length,
+      a: {}, s: {}, tk: [], vt: {}, h: personRequests(),
       cp: st.companion || null, i: st.interp ? 1 : 0
     };
     Object.keys(st.answers).forEach(function (k) {
@@ -1570,7 +1631,12 @@
     });
     Object.keys(st.safety).forEach(function (k) { o.s[k] = [st.safety[k].value, st.safety[k].ok ? 1 : 0]; });
     talkAnswers().forEach(function (e) { o.tk.push(e.ok === null || e.ok === undefined ? [e.id, e.v] : [e.id, e.v, e.ok ? 1 : 0]); });
-    Object.keys(st.vitals).forEach(function (k) { if (st.vitals[k] !== '') o.vt[k] = Number(st.vitals[k]); });
+    // Werte, die geprüft werden müssen, stehen nicht als Messwert im Code; vq nennt nur, welche Felder es betrifft
+    VITALS.forEach(function (v) {
+      var x = st.vitals[v.k];
+      if (x === undefined || x === '') return;
+      if (vitOk(v, x)) o.vt[v.k] = Number(x); else (o.vq = o.vq || []).push(v.k);
+    });
     if (st.triageCat) o.tc = st.triageCat.slice(0, 20);
     return JSON.stringify(o);
   }
@@ -1597,7 +1663,9 @@
     st.imported = true;
     st.selLang = o.l;
     st.pLang = typeof o.ui === 'string' && LANG[o.ui] && LANG[o.ui].has ? o.ui : 'en';
-    if (typeof o.id === 'string' && /^[A-Z0-9]{4}$/.test(o.id)) st.code = o.id;
+    if (typeof o.id === 'string' && /^(?:[A-Z0-9]{4}|[A-Z0-9]{6})$/.test(o.id)) st.code = o.id;
+    // Anfragen nach einem Menschen, die die Person am eigenen Handy gestellt hat
+    if (typeof o.h === 'number' && o.h > 0 && o.h < 100 && Math.floor(o.h) === o.h) st.humanOwn = o.h;
     // Beginn und Dauer vom Handy: nur in der erwarteten Form, und nichts wird damit verrechnet (die Uhr des Handys kann falsch gehen)
     if (typeof o.t === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/.test(o.t) && !isNaN(Date.parse(o.t))) st.ownAt = Date.parse(o.t);
     if (typeof o.d === 'number' && o.d >= 0 && o.d <= 86400 && Math.floor(o.d) === o.d) st.ownDur = o.d;
@@ -2026,6 +2094,7 @@
     // Wirft die neue Ansicht beim Zeichnen, bleibt der Zustand bei der Seite, die noch zu sehen ist
     try { render(); } catch (e) { st.screen = prev; throw e; }
     shownAt = Date.now();
+    pageNo++;
     window.scrollTo(0, 0);
     // automatisches Vorlesen nur beim Seitenwechsel, nicht bei jedem Antippen
     if (current.patient && st.tts && current.speak && screen !== 'tshow') speakScreen(null);
@@ -2187,6 +2256,7 @@
       case 'dlg-yes': resetCase(true); break;
       case 'dlg-no': st.dialog = null; render(); break;
       case 'end-now': resetCase(true); break;
+      case 'owndel': if (!OWN) break; if (v === 'yes') resetCase(false); else go('selfcode'); break;
       // nur für „Zurück" des Geräts: Seiten ohne Fall und den Beispielfall verlassen, ohne etwas zu zählen
       case 'end-now-quiet': if (!st.startedAt || st.sample) resetCase(false); break;
       case 'speak': say('@screen', el); break;
@@ -2214,11 +2284,11 @@
   function focusAfter(a, v, before, hadDialog) {
     if (!app.querySelector) return;
     if (st.dialog) focusOn({ act: 'dlg-no' });
-    else if (st.screen !== before || hadDialog) focusOn({ head: true });
+    else if (pageNo !== before || hadDialog) focusOn({ head: true });
     else if (a) focusOn({ act: a, val: v });
   }
   function run(a, v, el) {
-    var before = st.screen, hadDialog = !!st.dialog;
+    var before = pageNo, hadDialog = !!st.dialog;
     try { act(a, v, el); } catch (e) {
       try { if (window.console && window.console.error) window.console.error(e); } catch (x) { /* ohne Konsole weiter */ }
       st.dialog = null;
@@ -2297,7 +2367,13 @@
     // nicht. Sonst beantwortet der zweite Tipp eines Doppeltipps die nächste Frage, deren Knopf an derselben
     // Stelle steht. Gilt nur für echte Berührungen, nicht für den automatischen Test.
     if (e.isTrusted && current && current.patient && Date.now() - shownAt < TAP_GUARD_MS) return;
-    run(b.getAttribute('data-act'), b.getAttribute('data-val'), b);
+    var a = b.getAttribute('data-act'), v = b.getAttribute('data-val');
+    if (e.isTrusted && own(TOGGLES, a)) {
+      var k = a + '|' + v, now = Date.now();
+      if (k === lastToggle.k && now - lastToggle.at < TOGGLE_GUARD_MS) return;
+      lastToggle = { k: k, at: now };
+    }
+    run(a, v, b);
   });
   app.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && st.dialog) { e.preventDefault(); run('dlg-no'); return; }
@@ -2309,7 +2385,12 @@
   app.addEventListener('input', function (e) {
     var t = e.target;
     if (t.getAttribute('data-vital')) {
-      st.vitals[t.getAttribute('data-vital')] = t.value;
+      var vk = t.getAttribute('data-vital');
+      st.vitals[vk] = normNum(t.value);
+      st.vitalsAt = Date.now();
+      var vn = document.getElementById('vit-note-' + vk);
+      // beim Tippen nur ausblenden; geprüft wird, wenn das Feld verlassen wird („3" ist auf dem Weg zu „39,4" kein Fehler)
+      if (vn && vitDef(vk) && !vitNote(vitDef(vk))) vn.innerHTML = '';
       var m = document.getElementById('vit-missing');
       if (m) m.innerHTML = missingText();
     }
@@ -2329,10 +2410,23 @@
     saveCase();   // getippte Werte (Vitalzeichen, Kategorie) überstehen ein Neuladen
   });
 
-  // Ein versehentliches Neuladen oder Schließen würde den laufenden Fall löschen: Der Browser fragt dann nach.
+  app.addEventListener('change', function (e) {
+    var k = e.target && e.target.getAttribute && e.target.getAttribute('data-vital');
+    if (!k || !vitDef(k)) return;
+    e.target.value = st.vitals[k] === undefined ? '' : st.vitals[k];
+    var n = document.getElementById('vit-note-' + k);
+    if (n) n.innerHTML = vitNote(vitDef(k));
+  });
+
+  // Ein versehentliches Schließen würde den laufenden Fall löschen: Der Browser fragt dann nach, sobald irgendetwas
+  // eingetragen ist (bis v0.12.0 nur nach Antworten, nicht nach Vitalzeichen oder abgespielten Fragen).
+  function anyEntry() {
+    return hasSelf() || st.talk.log.length > 0 || Object.keys(st.talk.asked || {}).length > 0 || anyVital() || !!st.triageCat ||
+      !!st.companion || (!!st.sexBy && !st.women) || st.human.length > 0;
+  }
   if (window.addEventListener) {
     window.addEventListener('beforeunload', function (e) {
-      if (st.startedAt && !st.sample && st.mode !== 'field' && (hasSelf() || st.talk.log.length)) { e.preventDefault(); e.returnValue = ''; }
+      if (st.startedAt && !st.sample && st.mode !== 'field' && anyEntry()) { e.preventDefault(); e.returnValue = ''; }
     });
     // Der Schalter für die Stimmen gilt für das Gerät: Wird er in einem anderen Fenster umgestellt, zieht dieses
     // sofort nach. Sonst läse ein schon offenes Fenster bis zum nächsten Fall mit der alten Einstellung weiter.
@@ -2387,7 +2481,7 @@
     var keep = st.staffLang;
     startCase('self');
     st.staffLang = keep;
-    st.sample = true; st.code = 'HK47';
+    st.sample = true; st.code = 'HKT472';
     st.selLang = 'ur'; st.pLang = LANG.ur.has ? 'ur' : 'en'; st.sex = 'f'; st.sexBy = 'person'; st.consent = 'yes';
     st.startedAt = new Date(Date.now() - 372000);
     st.symptoms = ['sym_heat', 'sym_dizzy'];
@@ -2417,6 +2511,7 @@
       { t: 330000, id: 't_inform_group', v: 'said', ok: null, n: 1 }
     ];
     st.vitals = { temp: '39.4', pulse: '118', sys: '100', dia: '60', spo2: '96', rr: '24' };
+    st.vitalsAt = Date.now() - 20000;
     st.human = [{ t: 95000, f: true, r: 'button' }];
     st.companion = 'no';
     st.interp = { t: 101000, status: 'connected', f: true, lang: 'ur' };
@@ -2494,8 +2589,9 @@
   }
   var mode = params.get('demo');
   var savedOwn = OWN && !mode ? loadOwn() : null;
-  var savedCase = !OWN && !mode ? loadCase() : null;
-  if (!OWN && !mode && !savedCase) clearCase();   // abgelaufen, beschädigt oder von einer anderen Fassung: weg damit
-  if (mode && demo(mode)) { /* Demo-Einstieg gesetzt */ } else if (savedOwn) restoreOwn(savedOwn); else if (OWN) { startCase('self'); go('lang'); }
-  else if (savedCase) restoreCase(savedCase); else render();
+  var savedCase = !savedOwn && !mode ? loadCase() : null;
+  if (OWN && !mode && !savedOwn) clearOwn();   // abgelaufener oder beschädigter Code: weg damit
+  if (!mode && !savedCase) clearCase();   // abgelaufen, beschädigt oder von einer anderen Fassung: weg damit
+  if (mode && demo(mode)) { /* Demo-Einstieg gesetzt */ } else if (savedOwn) restoreOwn(savedOwn); else if (savedCase) restoreCase(savedCase);
+  else if (OWN) { startCase('self'); go('lang'); } else render();
 })();

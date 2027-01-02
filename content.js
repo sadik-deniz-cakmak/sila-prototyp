@@ -243,6 +243,8 @@ window.SILA = (function () {
     give_back: { en: 'Please give the tablet back to the staff.', de: 'Bitte geben Sie das Tablet dem Personal zurück.' },
     self_code_title: { en: 'Thank you. Please show this code to the staff.', de: 'Danke. Bitte zeigen Sie diesen Code dem Personal.' },
     self_code_hint: { en: 'Your answers are only on this phone. They are deleted when you close this page.', de: 'Ihre Antworten liegen nur auf diesem Handy. Sie werden gelöscht, wenn Sie diese Seite schließen.' },
+    own_del: { en: 'Delete my answers', de: 'Meine Antworten löschen' },
+    own_del_q: { en: 'Do you want to delete your answers? If you do, this code will be gone too.', de: 'Möchten Sie Ihre Antworten löschen? Dann ist auch dieser Code weg.' },
     poster_scan: { en: 'Scan the code with your phone. Answer in your language. Show the result to the staff.', de: 'Scannen Sie den Code mit Ihrem Handy. Antworten Sie in Ihrer Sprache. Zeigen Sie das Ergebnis dem Personal.' },
 
     // ===== Gespräch: Sätze, die das Personal abspielt =====
@@ -496,6 +498,9 @@ window.SILA = (function () {
     vit_dia: { en: 'Blood pressure, diastolic (mmHg)', de: 'Blutdruck diastolisch (mmHg)' },
     vit_spo2: { en: 'Oxygen saturation (%)', de: 'Sauerstoffsättigung (%)' },
     vit_rr: { en: 'Breathing rate (per minute)', de: 'Atemfrequenz (pro Minute)' },
+    vit_check: { en: 'Please check: a number from {a} to {b} is expected.', de: 'Bitte prüfen: Erwartet wird eine Zahl von {a} bis {b}.' },
+    vit_check_short: { en: 'check entry', de: 'Eingabe prüfen' },
+    vit_time: { en: 'last entry {t}', de: 'letzte Eingabe {t} Uhr' },
     vit_missing: { en: 'Required values missing: {list}', de: 'Es fehlen Pflichtwerte: {list}' },
     vit_complete: { en: 'All required values entered.', de: 'Alle Pflichtwerte sind eingetragen.' },
     no_category: { en: 'Sila does not suggest a triage category. Staff decide using the clinic’s system.', de: 'Sila schlägt keine Triage-Kategorie vor. Das Personal entscheidet nach dem System der Klinik.' },
@@ -532,11 +537,13 @@ window.SILA = (function () {
     sum_time: { en: 'Start and duration', de: 'Beginn und Dauer' },
     sum_human: { en: 'Requests for a person', de: 'Anfragen nach einem Menschen' },
     sum_companion: { en: 'Companion who can translate', de: 'Begleitperson, die übersetzen kann' },
+    sum_human_own: { en: 'on the own phone: {n}', de: 'am eigenen Handy: {n}' },
     sum_interp: { en: 'Interpreter', de: 'Dolmetschung' },
     sum_interp_val: { en: 'video interpreter requested at {t} (simulated)', de: 'Video-Dolmetschung angefordert bei {t} (simuliert)' },
     sum_none: { en: 'none', de: 'keine' },
     confirmed: { en: 'confirmed by the person', de: 'von der Person bestätigt' },
     not_confirmed: { en: 'NOT confirmed, clarify with an interpreter', de: 'NICHT bestätigt, mit Dolmetscher klären' },
+    sum_interp_staff: { en: 'page opened by staff at {t}, no interpreter called', de: 'Seite vom Personal geöffnet bei {t}, niemand gerufen' },
     missing_value: { en: 'missing', de: 'fehlt' },
     triage_cat: { en: 'Triage category (assigned by staff with the clinic’s system)', de: 'Triage-Kategorie (vergibt das Personal nach dem System der Klinik)' },
     sum_note: {
@@ -982,6 +989,6 @@ window.SILA = (function () {
   return {
     LANGS: LANGS, STAFF_LANGS: STAFF_LANGS, P: P, S: S, Q: Q, SYMPTOMS: SYMPTOMS, SYMPTOMS2: SYMPTOMS2,
     SAFETY: SAFETY, PILGRIM: PILGRIM, TALK: TALK, BODY: BODY, ICONS: ICONS, OPT_ICON: OPT_ICON, AUDIO: AUDIO, FEEDBACK: FEEDBACK,
-    FREE_LANGS: FREE_LANGS, VERSION: '0.12.0'
+    FREE_LANGS: FREE_LANGS, VERSION: '0.12.1'
   };
 })();

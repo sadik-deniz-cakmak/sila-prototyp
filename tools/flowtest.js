@@ -1148,7 +1148,7 @@ click('end'); click('dlg-yes');
   // Beispielfall: „Zurück" führt zur Startseite und zählt nichts
   const P2 = boot();
   P2.click('sample');
-  P2.has('HK47', 'Beispielfall offen');
+  P2.has('HKT472', 'Beispielfall offen');
   P2.fire('popstate', {});
   P2.has('data-act="new-self"', 'Zurück des Geräts im Beispielfall: Startseite');
   ok(!('sila.stats' in P2.store), 'Zurück des Geräts im Beispielfall: nichts gezählt');
@@ -1210,7 +1210,7 @@ click('end'); click('dlg-yes');
   F.click('tans', 't_understand|yes');
   F.raw('go', 'q');                                 // mitten im Fall
   F.has('class="failbar"', 'Auffangnetz mitten im Fall: Balken erscheint');
-  ok(/class="failbar"[^>]*>.*?<strong>[A-Z]{2}\d{2}<\/strong>/.test(F.html()), 'Auffangnetz mitten im Fall: Balken nennt den Fall-Code');
+  ok(/class="failbar"[^>]*>.*?<strong>[A-Z]{3}\d{3}<\/strong>/.test(F.html()), 'Auffangnetz mitten im Fall: Balken nennt den Fall-Code');
   F.has('data-act="tplay"', 'Auffangnetz mitten im Fall: Gesprächsseite bleibt stehen');
   F.click('err-menu');
   F.hasNot('class="failbar"', 'Auffangnetz: Ausweg ins Menü, Balken weg');
@@ -1358,7 +1358,7 @@ click('end'); click('dlg-yes');
   U.has('data-act="copy-summary"', 'Übergabe: Knopf „Als Text kopieren"');
   U.click('copy-summary');
   const t = U.clip || '';
-  ok(t.indexOf(C.S.summary_title.de) === 0 && /Fall [A-Z]{2}\d{2}/.test(t.split('\n')[0]), 'Übergabe kopieren: erste Zeile mit Titel und Fall-Code');
+  ok(t.indexOf(C.S.summary_title.de) === 0 && /Fall [A-Z]{3}\d{3}/.test(t.split('\n')[0]), 'Übergabe kopieren: erste Zeile mit Titel und Fall-Code');
   ok(t.indexOf(C.S.sum_main.de + ': ' + C.P.sym_heat.de) > 0, 'Übergabe kopieren: Hauptproblem');
   ok(t.indexOf(C.S.sum_open.de) > 0 && /\n- Selbstauskunft nicht abgeschlossen/.test(t), 'Übergabe kopieren: „Noch zu klären" als Aufzählung');
   ok(/\nBeginn: vor weniger als einer Stunde|\n[^\n]*: [^\n]*Stunde/.test(t), 'Übergabe kopieren: Antworten als „Bezeichnung: Wert"');
@@ -1371,7 +1371,7 @@ click('end'); click('dlg-yes');
   // Kopie auf Arabisch: gleiche Stücke in der Sprache des Personals
   const UA = boot({ clipboard: true, search: '?staff=ar' });
   UA.click('sample'); UA.click('copy-summary');
-  ok((UA.clip || '').indexOf(C.S.summary_title.ar) === 0 && UA.clip.indexOf('HK47') > 0, 'Übergabe kopieren auf Arabisch: Titel und Fall-Code');
+  ok((UA.clip || '').indexOf(C.S.summary_title.ar) === 0 && UA.clip.indexOf('HKT472') > 0, 'Übergabe kopieren auf Arabisch: Titel und Fall-Code');
 
   // Die Fassung steht nur in content.js: keine zweite, abweichende Angabe in anderen Dateien
   for (const f of ['index.html', 'manifest.webmanifest']) {
@@ -1394,7 +1394,7 @@ click('end'); click('dlg-yes');
   R.click('lang', 'de'); R.click('langconfirm', 'yes'); R.click('consent', 'yes'); R.click('sex', 'f');
   R.click('sym', 'sym_heat'); R.click('sym-done'); R.click('ans', 'on_hour');
   const frage = R.html();
-  const code = (frage.match(/Fall ([A-Z]{2}\d{2})/) || [])[1] || gesichert(R).st.code;
+  const code = (frage.match(/Fall ([A-Z]{3}\d{3})/) || [])[1] || gesichert(R).st.code;
   // Neuladen mitten in der Selbstauskunft: dieselbe Frage, dieselben Angaben
   const R2 = neuladen(R);
   ok(R2.html() === frage, 'Neuladen mitten in der Selbstauskunft: dieselbe Seite steht wieder da');
@@ -2227,6 +2227,190 @@ if (STRICT) {
   F.has('Sprache noch nicht gewählt', 'Meine Sprache fehlt: Hinweis für das Personal');
 }
 
+// ---------- 16b. Fassung 0.12.1: zehn Fehler aus der Prüfrunde (ABL-09, -11, -12, PER-06, -08, -09, GES-06, INH-09, TEC-10, -12) ----------
+{
+  const bisFrage = X => { X.click('lang', 'de'); X.click('langconfirm', 'yes'); X.click('consent', 'yes'); X.click('sex', 'f'); X.click('sym', 'sym_heat'); X.click('sym-done'); };
+  const bisEnde = X => {
+    let g = 0;
+    while (X.html().indexOf('class="selfqr"') < 0 && g++ < 80) {
+      const m = X.html().match(/data-act="(ans|confirm|info-ok|free-skip)"(?: data-val="([^"]*)")?/);
+      if (m) X.click(m[1], m[1] === 'confirm' ? 'yes' : m[2]); else { X.click('sel', 'unknown'); X.click('sel-done'); }
+    }
+    ok(g < 80, 'eigenes Handy: Selbstauskunft kommt bis zum Code');
+  };
+  const el = (act, val) => ({ closest: () => ({ disabled: false, getAttribute: a => (a === 'data-act' ? act : val === undefined ? null : String(val)) }) });
+
+  // ABL-09: eigenes Handy, Neuladen mitten im Fall
+  const sess = {};
+  const A1 = boot({ search: '?self=1', session: sess });
+  ok(!sess['sila.owncase'], 'eigenes Handy: vor der Sprachwahl liegt nichts im Speicher');
+  bisFrage(A1); A1.click('ans', 'on_hour');
+  const seite = A1.html();
+  ok(typeof sess['sila.owncase'] === 'string' && !sess['sila.case'], 'eigenes Handy: Zwischenstand liegt unter eigenem Schlüssel');
+  const A2 = boot({ search: '?self=1', session: sess });
+  ok(A2.html() === seite, 'eigenes Handy: Neuladen mitten im Fall zeigt dieselbe Frage');
+  A2.click('human'); A2.click('resume');
+  ok(A2.html() === seite, 'eigenes Handy: nach „Person anfordern" geht es bei derselben Frage weiter');
+  // das Gerät der Klinik liest den Zwischenstand eines Handys nicht
+  boot({ session: { 'sila.owncase': sess['sila.owncase'] } }).has('Verständigung in jeder Sprache.', 'Klinik-Gerät liest den Zwischenstand eines Handys nicht');
+  // abgelaufen, beschädigt oder mit einer Seite des Personals: von vorn
+  const alt = f => { const o = JSON.parse(sess['sila.owncase']); f(o); return { 'sila.owncase': JSON.stringify(o) }; };
+  [['abgelaufen', o => { o.at -= 61 * 60 * 1000; }], ['Seite des Personals', o => { o.st.screen = 'summary'; }], ['andere Betriebsart', o => { o.st.mode = 'talk'; }], ['falscher Code', o => { o.st.code = '<i>'; }]].forEach(([n, f]) => {
+    const s = alt(f);
+    const X = boot({ search: '?self=1', session: s });
+    X.has('data-act="lang" data-val="ur"', `eigenes Handy, Zwischenstand ${n}: beginnt mit der Sprachwahl`);
+    ok(!s['sila.owncase'], `eigenes Handy, Zwischenstand ${n}: Speicher ist geleert`);
+  });
+  bisEnde(A2);
+  ok(typeof sess['sila.own'] === 'string' && !sess['sila.owncase'], 'eigenes Handy: Der fertige Code ersetzt den Zwischenstand');
+
+  // ABL-09 und TEC-10: Antworten löschen und neu beginnen, mit Rückfrage
+  const code = JSON.parse(sess['sila.own']).c;
+  A2.has(escHtml(C.P.own_del.de), 'Code-Seite: Knopf zum Löschen');
+  A2.click('go', 'owndel');
+  A2.has(escHtml(C.P.own_del_q.de), 'Löschen: Rückfrage');
+  A2.click('owndel', 'no');
+  A2.has(code, 'Löschen: „Nein" führt zurück zum selben Code');
+  A2.click('go', 'owndel'); A2.click('back');
+  A2.has(code, 'Löschen: Zurück-Pfeil führt zurück zum selben Code');
+  const payloadH = JSON.parse(sess['sila.own']).p;
+  A2.click('go', 'owndel'); A2.click('owndel', 'yes');
+  A2.has('data-act="lang" data-val="ur"', 'Löschen: „Ja" beginnt von vorn mit der Sprachwahl');
+  ok(!sess['sila.own'] && !sess['sila.owncase'], 'Löschen: Der Speicher ist leer');
+  bisFrage(A2);
+  ok(JSON.parse(sess['sila.owncase']).st.code !== code, 'zweite Person am selben Handy: neuer Fall-Code');
+  A2.hasNot(code, 'zweite Person am selben Handy: alter Code erscheint nicht');
+  // Am Klinik-Gerät gibt es die Seite nicht
+  const K = boot(); K.raw('owndel', 'yes'); K.has('Verständigung in jeder Sprache.', 'Löschseite: ohne Wirkung am Klinik-Gerät');
+
+  // TEC-10: Der fertige Code gilt höchstens zwölf Stunden
+  const mitAlter = h => JSON.stringify({ p: payloadH, c: code, l: 'de', s: 'de', t: Date.now() - h * 3600 * 1000 });
+  boot({ search: '?self=1', session: { 'sila.own': mitAlter(11) } }).has('class="selfqr"', 'Code nach elf Stunden: noch da');
+  const s13 = { 'sila.own': mitAlter(13) };
+  boot({ search: '?self=1', session: s13 }).has('data-act="lang" data-val="ur"', 'Code nach dreizehn Stunden: beginnt von vorn');
+  ok(!s13['sila.own'], 'Code nach dreizehn Stunden: aus dem Speicher gelöscht');
+  const ohne = JSON.parse(mitAlter(0)); delete ohne.t; ohne.c = 'AB12';
+  const sOhne = { 'sila.own': JSON.stringify(ohne) };
+  boot({ search: '?self=1', session: sOhne }).has('AB12', 'Code einer älteren Fassung (vier Zeichen, ohne Zeit): wird noch gezeigt');
+  ok(typeof JSON.parse(sOhne['sila.own']).t === 'number', 'Code einer älteren Fassung: Zeit wird nachgetragen');
+
+  // ABL-09: Anfragen nach einem Menschen wandern mit dem Code in die Übergabe
+  ok(JSON.parse(payloadH).h === 1, 'Code vom Handy: eine Anfrage nach einem Menschen');
+  const I = boot(); I.scanText = payloadH; I.click('go', 'scan'); I.click('scan-load'); I.click('to-summary');
+  I.has('<dt>' + C.S.sum_human.de + '</dt><dd>am eigenen Handy: 1', 'Einlesen: Anfrage vom Handy steht in der Übergabe');
+  ok(qrData(I.html()).data.h === 1, 'Einlesen: Anfrage steht auch im Code der Übergabe');
+  [-1, 1.5, 100, '<b>', null].forEach(h => {
+    const o = JSON.parse(payloadH); o.h = h;
+    const X = boot(); X.scanText = JSON.stringify(o); X.click('go', 'scan'); X.click('scan-load'); X.click('to-summary');
+    X.has('<dt>' + C.S.sum_human.de + '</dt><dd>' + C.S.sum_none.de, `Einlesen: unbrauchbare Zahl der Anfragen (${h}) zählt nicht`);
+  });
+
+  // ABL-11: Der zweite Tipp eines Doppeltipps nimmt die Auswahl nicht zurück
+  const D = boot(); D.click('new-self'); D.click('lang', 'de'); D.click('langconfirm', 'yes'); D.click('consent', 'yes'); D.click('sex', 'f');
+  const tap = (X, act, val) => X.listeners.click({ isTrusted: true, target: el(act, val) });
+  const an = '" aria-pressed="true"';
+  D.advance(1000);
+  tap(D, 'sym', 'sym_heat'); tap(D, 'sym', 'sym_heat');
+  D.has('data-val="sym_heat' + an, 'Doppeltipp auf eine Beschwerde: bleibt gewählt');
+  tap(D, 'sym', 'sym_head');
+  D.has('data-val="sym_head' + an, 'Tipp auf eine andere Kachel zählt sofort');
+  D.advance(600);
+  tap(D, 'sym', 'sym_head');
+  D.hasNot('data-val="sym_head' + an, 'späterer zweiter Tipp nimmt die Auswahl wie bisher zurück');
+  const D2 = boot(); D2.click('new-talk'); D2.click('lang', 'de'); D2.click('tcat', 'heat'); D2.advance(1000);
+  tap(D2, 'tans', 'q_sun|yes'); tap(D2, 'tans', 'q_sun|yes');
+  D2.has('data-val="q_sun|yes' + an, 'Doppeltipp im Gespräch: Antwort bleibt gewählt');
+
+  // ABL-12: Von „Nein" bei der Einwilligung führt ein Weg zurück, am Tablet und am Handy; ein Nein bleibt ein Nein
+  [boot(), boot({ search: '?self=1' })].forEach((X, i) => {
+    const wo = i ? 'Handy' : 'Tablet';
+    if (!i) X.click('new-self');
+    X.click('lang', 'de'); X.click('langconfirm', 'yes'); X.click('consent', 'no');
+    X.has(escHtml(C.P.consent_no.de), `Einwilligung Nein (${wo}): Seite steht`);
+    X.hasNot('data-act="ans"', `Einwilligung Nein (${wo}): keine Fragen`);
+    X.click('back');
+    X.has('data-act="consent" data-val="yes"', `Einwilligung Nein (${wo}): Zurück führt zur Einwilligung, Sprache bleibt`);
+    X.click('consent', 'yes');
+    X.has('data-act="sex"', `Einwilligung Nein (${wo}): danach geht es normal weiter`);
+  });
+
+  // PER-06: Die Seite „Dolmetschung", vom Personal geöffnet, ist keine Anfrage der Person
+  const P = boot(); P.click('new-talk'); P.click('lang', 'ur'); P.click('human-staff'); P.click('resume'); P.click('to-summary');
+  P.has('<dt>' + C.S.sum_human.de + '</dt><dd>' + C.S.sum_none.de, 'Dolmetschung vom Personal: keine Anfrage der Person');
+  P.has('Seite vom Personal geöffnet bei +', 'Dolmetschung vom Personal: steht unter Dolmetschung');
+  ok(qrData(P.html()).data.h === 0, 'Dolmetschung vom Personal: zählt nicht im Code');
+  P.click('end'); P.click('dlg-yes');
+  ok(JSON.parse(P.store['sila.stats']).human === 0, 'Dolmetschung vom Personal: zählt nicht im anonymen Zähler');
+
+  // PER-08 und TEC-13: Vitalzeichen
+  const wert = (X, k) => (X.html().match(new RegExp('data-vital="' + k + '" value="([^"]*)"')) || [])[1];
+  const V = boot(); V.click('new-talk'); V.click('lang', 'de'); V.click('staffmenu'); V.click('go', 'vitals');
+  V.hasNot('type="number"', 'Vitalzeichen: Textfeld mit Zahlentastatur, damit Komma und arabische Ziffern ankommen');
+  [['39,4', '39.4'], ['٣٩٫٤', '39.4'], ['۳۹٫۴', '39.4'], [' 39.4 ', '39.4'], ['38', '38']].forEach(([ein, aus]) => {
+    V.type('data-vital', 'temp', ein); V.click('to-summary'); V.click('go', 'vitals');
+    ok(wert(V, 'temp') === aus, `Vitalzeichen: „${ein}" wird zu ${aus} (ist: ${wert(V, 'temp')})`);
+    V.hasNot('Bitte prüfen: Erwartet', `Vitalzeichen: „${ein}" ohne Hinweis`);
+  });
+  [['temp', '394', '20 bis 50'], ['pulse', '1180', '10 bis 350'], ['sys', '12/8', '30 bis 350'], ['spo2', '960', '20 bis 100'], ['rr', '-5', '2 bis 120'], ['dia', 'abc', '10 bis 250']].forEach(([k, x, b]) => {
+    const X = boot(); X.click('new-talk'); X.click('lang', 'de'); X.click('staffmenu'); X.click('go', 'vitals');
+    X.type('data-vital', k, x); X.click('to-summary');
+    X.has(escHtml(C.S['vit_' + k].de) + ': ' + x + ' · Eingabe prüfen', `Vitalzeichen ${k} „${x}": steht unter „Noch zu klären"`);
+    const d = qrData(X.html()).data;
+    ok(!(k in d.vt) && d.vq.length === 1 && d.vq[0] === k, `Vitalzeichen ${k} „${x}": nicht als Messwert im Code`);
+    X.click('go', 'vitals');
+    X.has('Erwartet wird eine Zahl von ' + b, `Vitalzeichen ${k} „${x}": Hinweis am Feld`);
+  });
+  const Vx = boot(); Vx.click('new-talk'); Vx.click('lang', 'de'); Vx.click('staffmenu'); Vx.click('go', 'vitals');
+  Vx.type('data-vital', 'temp', '<b>'); Vx.click('to-summary'); Vx.hasNot('<b>:', 'Vitalzeichen: Eingabe wird als Text gezeigt'); Vx.has('&lt;b&gt;', 'Vitalzeichen: Eingabe ist entschärft');
+  // Grenzwerte gelten als in Ordnung; keine Farbe, keine Bewertung
+  const Vg = boot(); Vg.click('new-talk'); Vg.click('lang', 'de'); Vg.click('staffmenu'); Vg.click('go', 'vitals');
+  [['temp', '42.8'], ['pulse', '212'], ['sys', '58'], ['dia', '31'], ['spo2', '61'], ['rr', '52']].forEach(([k, x]) => Vg.type('data-vital', k, x));
+  Vg.click('to-summary');
+  Vg.hasNot('Eingabe prüfen', 'Vitalzeichen: außergewöhnliche, aber mögliche Werte bekommen keinen Hinweis');
+  ok(/letzte Eingabe \d\d:\d\d Uhr/.test(Vg.html()), 'Vitalzeichen: Uhrzeit der letzten Eingabe steht in der Übergabe');
+  const Vo = boot(); Vo.click('new-talk'); Vo.click('lang', 'de'); Vo.click('to-summary'); Vo.hasNot('letzte Eingabe', 'Vitalzeichen: ohne Werte keine Uhrzeit');
+  // Beim Verlassen des Feldes steht dort der vereinheitlichte Wert
+  const feld = { value: '٣٩٫٤', getAttribute: a => (a === 'data-vital' ? 'temp' : null) };
+  V.type('data-vital', 'temp', feld.value); V.listeners.change({ target: feld });
+  ok(feld.value === '39.4', 'Vitalzeichen: Feld zeigt nach dem Verlassen lateinische Ziffern');
+
+  // PER-09: Der Browser fragt nach, sobald irgendetwas eingetragen ist
+  const fragt = X => { let n = 0; X.fire('beforeunload', { preventDefault() { n++; } }); return n === 1; };
+  const N = () => { const X = boot(); X.click('new-talk'); X.click('lang', 'de'); return X; };
+  ok(!fragt(N()), 'Schließen: ohne Eintrag keine Rückfrage');
+  const N1 = N(); N1.click('staffmenu'); N1.click('go', 'vitals'); N1.type('data-vital', 'temp', '38'); ok(fragt(N1), 'Schließen: Rückfrage nach Vitalzeichen');
+  const N2 = N(); N2.click('tsex', 'f'); ok(fragt(N2), 'Schließen: Rückfrage nach Geschlecht');
+  const N3 = boot({ voices: ['de-DE'] }); N3.click('new-talk'); N3.click('lang', 'de'); N3.click('tcat', 'heat'); N3.click('tplay', 'q_sun'); ok(fragt(N3), 'Schließen: Rückfrage nach abgespielter Frage');
+  const N4 = N(); N4.click('staffmenu'); N4.click('go', 'vitals'); N4.click('companion-staff', 'yes'); ok(fragt(N4), 'Schließen: Rückfrage nach Begleitperson');
+  const N5 = boot({ store: { 'sila.women': '1' } }); N5.click('new-talk'); N5.click('lang', 'de'); ok(!fragt(N5), 'Schließen: Frauenbereich allein ist kein Eintrag');
+
+  // GES-06: Felder der Schmerzskala haben einen sichtbaren Rand
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  ok(/\.num \{[^}]*box-shadow: inset 0 0 0 1\.5px var\(--edge\)/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'Schmerzskala: Rand in der Farbe der Bedienflächen');
+
+  // INH-09: Vor der Frage nach dem Geschlecht steht auf Arabisch ein Satz, der für beide passt
+  const Ar = boot({ search: '?self=1' }); Ar.click('lang', 'ar'); Ar.click('langconfirm', 'yes');
+  Ar.has('هل لدينا موافقتك؟', 'Einwilligung auf Arabisch: Frage passt für Frau und Mann');
+  ok(!C.P.consent_q.ar_f, 'Einwilligung auf Arabisch: eine Form für beide');
+  ok(!C.P.consent_text_own.ar_f && !/تجيب|تُظهر /.test(C.P.consent_text_own.ar), 'Einwilligung auf Arabisch: ohne männliche Anrede');
+
+  // TEC-12: Fall-Codes mit drei Buchstaben und drei Ziffern
+  const M = boot(); const codes = [];
+  for (let i = 0; i < 400; i++) { M.raw('new-self'); codes.push(JSON.parse(M.session['sila.case']).st.code); }
+  ok(codes.every(c => /^[CDFHJKLMNPRTVWX]{3}[2345679]{3}$/.test(c) && new Set(c.slice(0, 3)).size === 3), 'Fall-Code: drei verschiedene Buchstaben ohne Vokale, drei Ziffern');
+  ok(new Set(codes).size >= 398, 'Fall-Code: unter 400 Codes höchstens zwei doppelt');
+  ['AB12', 'HKT472'].forEach(c => {
+    const o = JSON.parse(payloadH); o.id = c;
+    const X = boot(); X.scanText = JSON.stringify(o); X.click('go', 'scan'); X.click('scan-load'); X.click('to-summary');
+    X.has('Fall ' + c, `Einlesen: Code ${c} wird übernommen`);
+  });
+  ['AB1', 'ABC12', '<i>a', 'ABCDEFG'].forEach(c => {
+    const o = JSON.parse(payloadH); o.id = c;
+    const X = boot(); X.scanText = JSON.stringify(o); X.click('go', 'scan'); X.click('scan-load'); X.click('to-summary');
+    X.hasNot('Fall ' + escHtml(c) + '<', `Einlesen: Code ${c} wird nicht übernommen`);
+  });
+}
+
 // ---------- 17. Stimmen des Geräts ----------
 {
   // ohne Vorlese-Funktion im Browser
@@ -2288,7 +2472,7 @@ if (STRICT) {
   G.has('class="selfqr"', 'Neuladen: Code-Seite steht');
   ok(typeof sess['sila.own'] === 'string', 'Neuladen: Code liegt im Sitzungsspeicher');
   const qr = h => (h.match(/<div class="selfqr">[\s\S]*?<\/div>/) || [''])[0];
-  const code = (G.html().match(/class="casecode"[^>]*>[^<]*?([A-Z]{2}\d{2})</) || [])[1];
+  const code = (G.html().match(/class="casecode"[^>]*>[^<]*?([A-Z]{3}\d{3})</) || [])[1];
   ok(!!code, 'Neuladen: Fallcode auf der Code-Seite');
   // dieselbe Seite neu geladen: derselbe Code, dieselben Daten
   const H = boot({ search: '?self=1', session: sess });

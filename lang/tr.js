@@ -187,6 +187,8 @@
     "give_back": "Lütfen tableti personele geri verin.",
     "self_code_title": "Teşekkürler. Lütfen bu kodu personele gösterin.",
     "self_code_hint": "Cevaplarınız yalnızca bu telefondadır. Bu sayfayı kapattığınızda silinir.",
+    "own_del": "Cevaplarımı sil",
+    "own_del_q": "Cevaplarınız silinsin mi? Silinirse bu kod da kaybolur.",
     "poster_scan": "Kodu telefonunuzla okutun. Kendi dilinizde cevap verin. Sonucu personele gösterin.",
     "t_hello": "Selamün aleyküm. Size yardım etmek için buradayım.",
     "t_staff": "Sağlık ekibindenim.",

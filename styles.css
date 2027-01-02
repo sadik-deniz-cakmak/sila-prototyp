@@ -431,7 +431,7 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .dialog .actions { justify-content: flex-end; }
 
 /* ---------- Zahlenleiste 0–10, ohne Gesichter ---------- */
-.scale { display: flex; gap: 6px; align-items: flex-end; justify-content: center; margin-top: 12px; }
+.scale { display: flex; gap: 8px; align-items: flex-end; justify-content: center; margin-top: 12px; }
 /* Von hellem Creme über Orange nach dunklem Rot: Die Farbe soll als Schmerz gelesen werden, je dunkler, desto stärker.
    Ohne Grün, weil Grün auf den Seiten der Person allein „Ja" bedeutet. Die Helligkeit fällt gleichmäßig, damit die
    Reihenfolge auch bei Farbsehschwäche erkennbar bleibt. Kontrast der Zahlen geprüft mit uebergabe_2026-11-14/kontrast.js. */
@@ -439,7 +439,8 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
   flex: 1; min-width: 40px; max-width: 78px; height: calc(62px + var(--h) * 9px);
   border-radius: 14px; border: none; color: var(--ink);
   background: hsl(calc(48 - var(--h) * 4.8), 85%, calc(96% - var(--h) * 6.2%)); font-size: 1.45rem; font-weight: 700;
-  box-shadow: inset 0 0 0 1px rgba(28, 28, 30, .16);
+  /* Rand in --edge (mindestens 3:1 gegen den Grund), damit auch die hellen Felder 0 bis 3 als Knöpfe erkennbar sind */
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 .num.dark { color: #fff; }
 
@@ -490,6 +491,8 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .ownhelp p { margin: 4px 0; }
 .selfqr { max-width: 340px; margin: 6px auto 16px; background: #fff; border-radius: var(--r-lg); padding: 10px; box-shadow: var(--shadow); }
 .selfqr svg { width: 100%; height: auto; display: block; }
+.selfqr.small-qr { max-width: 180px; }
+.own-del { display: flex; justify-content: center; margin: 22px 0 8px; }
 
 /* ---------- Gespräch ---------- */
 .talk-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
@@ -566,6 +569,11 @@ main[tabindex="-1"]:focus, main h1[tabindex="-1"]:focus { outline: none; }
 .vitals { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .vital, .tc { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .92rem; }
 .vital input, .tc input { font-size: 1.25rem; padding: 12px 14px; border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--surface); min-width: 0; }
+.vital input { text-align: start; }
+[dir="rtl"] .vital input { text-align: end; }
+.vit-note { font-size: .85rem; font-weight: 400; color: var(--ink-2); }
+.vit-note:empty { display: none; }
+.vit-tiles dd .small { display: block; font-weight: 400; }
 .vital input:focus, .tc input:focus { outline: 2px solid var(--accent); background: var(--surface); }
 .missing { color: var(--ink-2); font-weight: 600; }
 
@@ -678,8 +686,8 @@ pre { white-space: pre-wrap; word-break: break-all; font-size: .72rem; backgroun
   .sum-main { font-size: 1.35rem; }
   .ph-ans { padding-inline-start: 0; }
   /* Schmerzskala in zwei Reihen (0 bis 5, 6 bis 10): In einer Reihe wären die Knöpfe nur 30 Pixel breit */
-  .scale { flex-wrap: wrap; gap: 6px; align-items: stretch; }
-  .num { flex: 0 0 calc((100% - 30px) / 6); min-width: 0; max-width: none; height: 64px; font-size: 1.35rem; border-radius: 12px; }
+  .scale { flex-wrap: wrap; gap: 8px; align-items: stretch; justify-content: flex-start; }
+  .num { flex: 0 0 calc((100% - 40px) / 6); min-width: 0; max-width: none; height: 72px; font-size: 1.35rem; border-radius: 12px; }
   /* Kopfzeile der Patientenseiten bleibt einzeilig: Neben dem Zurück-Knopf entfällt das Logo,
      ein langer Text im Knopf „Eine Frau anfordern" bricht auf zwei Zeilen um, statt abgeschnitten zu werden */
   .bar-patient { flex-wrap: nowrap; gap: 6px; }

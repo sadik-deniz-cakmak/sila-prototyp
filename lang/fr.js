@@ -191,6 +191,8 @@
     "give_back": "Rendez la tablette au personnel soignant, s’il vous plaît.",
     "self_code_title": "Merci. Montrez ce code au personnel soignant, s’il vous plaît.",
     "self_code_hint": "Vos réponses sont seulement sur ce téléphone. Elles sont effacées quand vous fermez cette page.",
+    "own_del": "Effacer mes réponses",
+    "own_del_q": "Voulez-vous effacer vos réponses ? Si oui, ce code disparaîtra aussi.",
     "poster_scan": "Scannez le code avec votre téléphone. Répondez dans votre langue. Montrez le résultat au personnel soignant.",
     "t_hello": "Salam aleykoum. Je suis là pour vous aider.",
     "t_staff": "Je fais partie de l’équipe médicale.",

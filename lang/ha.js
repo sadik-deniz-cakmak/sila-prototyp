@@ -194,6 +194,8 @@
     "give_back": "Don Allah ku mayar da na'urar ga ma'aikatan lafiya.",
     "self_code_title": "Mun gode. Don Allah ku nuna wa ma'aikatan lafiya wannan lambar QR.",
     "self_code_hint": "Amsoshinku suna kan wannan waya ne kawai. Za a goge su idan kun rufe wannan shafi.",
+    "own_del": "Goge amsoshina",
+    "own_del_q": "Kuna so a goge amsoshinku? Idan aka goge su, wannan lambar QR ma za ta ɓace.",
     "poster_scan": "Ku duba lambar QR da kyamarar wayarku (scan). Ku amsa da harshenku. Ku nuna wa ma'aikatan lafiya sakamakon.",
     "t_hello": "Assalamu alaikum. Ina nan don in taimaka muku.",
     "t_staff": "Ina cikin ma'aikatan lafiya.",

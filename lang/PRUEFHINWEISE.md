@@ -13,6 +13,14 @@ So prüfen Sie: Öffnen Sie die App, wählen Sie Ihre Sprache und gehen Sie einm
 - **Einverständnis:** Sätze mit „Sind Sie einverstanden?" (`consent_q`, `t_clothes`, `t_uncover`, `t_ok_q`; bis 06.12.2026 hieß es im Ausgangstext „Ist das in Ordnung?"). Ein „Ja" muss eindeutig Zustimmung bedeuten.
 - **Dritte Personen:** Arzt, Dolmetscher und Begleitperson stehen meist in der allgemeinen Form. Wo die Sprache das Geschlecht zeigt, kann eine Patientin etwas anderes erwarten.
 
+## Geändert in Version 0.12.1 (02.01.2027)
+
+Zwei neue Sätze in allen Sprachen, Entwürfe von Claude, einmal blind zurückübersetzt, auch in Urdu: `own_del` (Knopf „Meine Antworten löschen“) und `own_del_q` (Rückfrage). Bitte prüfen: Ist klar, dass „Ja“ löscht und „Nein“ behält? Am unsichersten in Hausa und Bengalisch.
+
+**Anrede bei der Einwilligung:** Die Einwilligung kommt vor der Frage nach dem Geschlecht. Weibliche Formen wirken dort nur, wenn das Personal den Frauenbereich eingeschaltet hat.
+- Arabisch: `consent_text_own` und `consent_q` sind neu gefasst und geschrieben für beide gleich; ihre weiblichen Formen sind entfallen. Bitte prüfen: Ist «هل لدينا موافقتك؟» eine natürliche und eindeutige Frage nach der Zustimmung? Ist «لا يتم تسجيل أي شيء» als „Es wird nichts aufgenommen“ zu verstehen, oder wäre „kein Ton“ klarer?
+- Urdu: unverändert, weil die Sätze durchgesehen sind. Frage an den Lektor: Gibt es für `consent_text` und `consent_text_own` eine höfliche Fassung, die für Frauen und Männer gleich klingt?
+
 ## Neue Sätze in Version 0.12.0 (01.01.2027)
 
 Fünf Ja-Nein-Fragen nach Warnzeichen: `q_stiff_neck`, `q_vision_loss`, `q_can_urine`, `q_bleed_unusual`, `q_belly_pain`. Alle Übersetzungen sind Entwürfe von Claude, einmal maschinell gegengelesen, auch in Urdu.
@@ -57,9 +65,9 @@ Die 111 Sätze aus der ersten Fassung sind unverändert bis auf drei Korrekturen
 
 ## Arabisch (`ar.js`)
 
-Einfaches Hocharabisch ohne Vokalzeichen. Fast alle Sätze sind so gebaut, dass sie für Frauen und Männer gleich **geschrieben** werden («يرجى» mit Verbalsubstantiv, Nominalsätze mit عندك). Nur sechs Sätze haben eine eigene weibliche Form (`consent_text_own`, `consent_q`, `free_mic_start`, `free_or_type`, `q_meds`, `q_fasting`). **Gesprochen unterscheiden sich die Formen trotzdem** (ـكَ/ـكِ, ـتَ/ـتِ). Für geprüfte Aufnahmen braucht es deshalb je Satz zwei Fassungen oder eine bewusst endungslose Sprechweise.
+Einfaches Hocharabisch ohne Vokalzeichen. Fast alle Sätze sind so gebaut, dass sie für Frauen und Männer gleich **geschrieben** werden («يرجى» mit Verbalsubstantiv, Nominalsätze mit عندك). Nur vier Sätze haben eine eigene weibliche Form (`free_mic_start`, `free_or_type`, `q_meds`, `q_fasting`). **Gesprochen unterscheiden sich die Formen trotzdem** (ـكَ/ـكِ, ـتَ/ـتِ). Für geprüfte Aufnahmen braucht es deshalb je Satz zwei Fassungen oder eine bewusst endungslose Sprechweise.
 
-Die Datei enthält auch die Oberfläche für das arabischsprachige Personal (Block `S`, 237 Texte).
+Die Datei enthält auch die Oberfläche für das arabischsprachige Personal (Block `S`, 336 Texte).
 
 | Schlüssel | Entwurf | Warum unsicher |
 |---|---|---|

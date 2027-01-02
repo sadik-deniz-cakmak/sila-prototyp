@@ -187,6 +187,8 @@
     "give_back": "Mohon kembalikan tablet ini kepada petugas.",
     "self_code_title": "Terima kasih. Mohon tunjukkan kode ini kepada petugas.",
     "self_code_hint": "Jawaban Anda hanya ada di telepon genggam ini. Jawaban itu akan dihapus saat Anda menutup halaman ini.",
+    "own_del": "Hapus jawaban saya",
+    "own_del_q": "Apakah Anda ingin menghapus jawaban Anda? Jika dihapus, kode ini juga akan hilang.",
     "poster_scan": "Pindai (scan) kode dengan telepon genggam Anda. Jawab dalam bahasa Anda. Tunjukkan hasilnya kepada petugas.",
     "t_hello": "Assalamualaikum. Saya di sini untuk membantu Anda.",
     "t_staff": "Saya anggota tim medis.",
